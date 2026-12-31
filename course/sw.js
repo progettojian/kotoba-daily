@@ -2,4 +2,4 @@
 self.addEventListener('install',e=>e.waitUntil(caches.open('tong').then(c=>c.addAll(['./','data.js'])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
- e.respondWith(fetch(e.request).then(r=>{if(r.ok){const c=r.clone();e.waitUntil(caches.open('tong').then(k=>k.put(e.request,c)))}return r}).catch(()=>caches.match(e.request)))});
+ e.respondWith(fetch(e.request.url,{cache:'no-cache'}).then(r=>{if(r.ok&&!/version/.test(e.request.url)){const c=r.clone();e.waitUntil(caches.open('tong').then(k=>k.put(e.request,c)))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})))});
