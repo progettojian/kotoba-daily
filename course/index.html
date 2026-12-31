@@ -32,10 +32,15 @@ textarea{width:100%;min-height:104px;font:18px/1.5 "IBM Plex Sans KR","IBM Plex 
 #zone,#noting,#pad{display:grid;gap:12px}#mic{min-height:64px;font-size:20px}#zone label,#noting label{font-weight:600;margin-bottom:-6px}ul{margin:6px 0 0;padding-left:20px}.keys label{display:flex;gap:10px;align-items:center;min-height:44px}.keys input{width:22px;height:22px;accent-color:var(--per);flex:none}
 .warn{font-weight:600}a{color:var(--teal)}.src{font-size:14px;color:var(--soft)}
 details{border-top:1px solid var(--line);padding:4px 0}summary{padding:10px 0;min-height:44px;cursor:pointer;font-weight:600}details label{display:block;margin:4px 0;font-weight:600}details p{margin:0 0 8px!important;color:var(--ink)!important}details button{margin-bottom:12px}#retry{width:100%;margin:12px 0}#why label{display:block;margin:12px 0 4px;font-weight:600}#memo{min-height:76px}#why [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding-block:20px}.menu button{text-align:left;border-color:var(--line);background:var(--wash);padding:14px;min-height:92px;align-self:stretch}.menu span,#start span{display:block;font-weight:400;font-size:15px;line-height:1.4;margin-top:4px}.menu span{color:var(--soft)}
+@media(min-width:620px){.menu{grid-template-columns:repeat(3,1fr)}}
+#set summary span{display:block;font-weight:400;font-size:15px;color:var(--soft)}select,input[type=text]{width:100%;min-height:48px;font-family:inherit;font-size:17px;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two label,details .two label{display:block;font-weight:600;margin:0 0 4px}#sets textarea{min-height:52px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:10px 0;border-bottom:1px solid var(--line)}td+td{text-align:right}
+:is(select,input,summary):focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .top{padding-top:calc(26px + env(safe-area-inset-top))}.bar{padding-top:env(safe-area-inset-top)}
 </style></head><body><div id="app"></div>
-<script>window.SOLO=1;window.VERSION="2026.12.31 14:35";navigator.serviceWorker?.register("sw.js").catch(()=>{})</script>
-<script src="data.js?v=2026.12.31_14:35"></script><script src="lessons.js?v=2026.12.31_14:35"></script>
+<script>window.SOLO=1;window.VERSION="2026.12.31 14:48";navigator.serviceWorker?.register("sw.js").catch(()=>{})</script>
+<script src="data.js?v=2026.12.31_14:48"></script><script src="lessons.js?v=2026.12.31_14:48"></script>
 <script>{
 const VER=window.VERSION||window.DATA.version;
 // SOLO: Claude 밖의 독립 웹사이트. AI 피드백 없이 동작
@@ -47,16 +52,17 @@ const scene={},pool={quick:D.quick,num:D.num,mem:D.mem,wit:D.wit,long:D.long,liv
 const by={};for(const m in pool)for(const x of pool[m])by[x.id]={...x,m};
 // ---- 내 문장: 사용자가 붙여 넣은 문장. 이 기기에만 저장하고 하루 코스와 계정 기록에는 넣지 않는다
 let mine=[];
-const reg=()=>{for(const k in by)if(by[k].m==='my')delete by[k];for(const x of mine)by[x.id]={...x,m:'my'}},saveMine=()=>{keep('tong-my',mine);reg()},setModel=(id,v)=>{mine=mine.map(x=>x.id===id?{...x,a:v.trim().slice(0,1000)}:x);saveMine()};
+const reg=()=>{for(const k in by)if(by[k].m==='my')delete by[k];for(const x of mine)by[x.id]={...x,m:'my'}},saveMine=()=>{const ok=keep('tong-my',mine);reg();return ok},setModel=(id,v)=>{mine=mine.map(x=>x.id===id?{...x,a:v.trim().slice(0,1000)}:x);saveMine()};
 // 줄마다 한 문제. 세 문장이 넘는 문단은 두 문장씩 나눈다
 const split=t=>t.split(/\n+/).map(l=>l.trim()).filter(Boolean).flatMap(l=>{const a=l.match(/.+?(?:[。！？]+[」』”’)）]*|[.!?]+[”’"')]*(?=\s|$)|$)\s*/g)||[l];if(a.length<3)return[l];const o=[];for(let i=0;i<a.length;i+=2)o.push((a[i]+(a[i+1]||'')).trim());return o});
 const L=d=>d==='kj'?['ko-KR','ja-JP']:['ja-JP','ko-KR'],tag=l=>l.slice(0,2),name=l=>l==='ko-KR'?'한국어':'일본어';
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const today=()=>{const d=new Date;return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
 
 mine=load('tong-my',[]);reg();
 // ---- 기록: 문장마다 마지막 결과와 시각. 두 기기의 기록은 더 최근 것을 남긴다
-let S=load('tong',{it:{},days:{}});const O=Object.assign({mode:'voice',dir:'mix',rate:1},load('tong-opt',{}));if(O.mode!=='type')O.mode='voice';if(!Array.isArray(O.lv)||!O.lv.length)O.lv=[1,2];if(O.play!=='once')O.play='free';
+let S=load('tong',{it:{},days:{}});const O=Object.assign({mode:'voice',dir:'mix',rate:1},load('tong-opt',{}));if(O.mode!=='type')O.mode='voice';if(!Array.isArray(O.lv)||!O.lv.length)O.lv=[1,2,3];if(O.play!=='once')O.play='free';
+const FD=D.fields,FN=Object.fromEntries(FD);for(const[k,d]of[['sl',[3,4]],['fl',[1,2,3,4]],['fd',[]]])if(!Array.isArray(O[k])||k!=='fd'&&!O[k].length)O[k]=d;O.fd=O.fd.filter(f=>FN[f]);
 const merge=(a,b)=>{const r={it:{...a.it},days:{...a.days}};for(const k in b?.it)if(!r.it[k]||b.it[k].t>r.it[k].t)r.it[k]=b.it[k];for(const k in b?.days)r.days[k]=Math.max(r.days[k]||0,b.days[k]);return r};
 let cloud=null,timer;const save=()=>{keep('tong',S);clearTimeout(timer);if(cloud)timer=setTimeout(push,1500)};
 const push=async()=>{try{const s=await cloud.get();if(s.metadata?.fromCache)return;S=merge(S,s.exists?s.data():{});keep('tong',S);await cloud.set({...S,it:Object.fromEntries(Object.entries(S.it).filter(([k])=>!k.startsWith('u-')))})}catch{}};
@@ -68,23 +74,38 @@ const wrongs=()=>Object.keys(S.it).filter(k=>S.it[k].w&&by[k]).sort((a,b)=>S.it[
 
 // ---- 코스: 복습에 남긴 문장(절반까지, 오래된 것부터) → 아직 안 한 문장 → 오래전에 한 문장
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const last=x=>S.it[x.id]?.t||0,fit=x=>(O.dir==='mix'||x.d===O.dir)&&O.lv.includes(x.lv),size=x=>x.q.split(/[.。?]/).length;
+const last=x=>S.it[x.id]?.t||0,way=x=>O.dir==='mix'||x.d===O.dir,size=x=>x.q.split(/[.。?]/).length,marked=x=>!!S.it[x.id]?.w,byLen=a=>a.sort((x,y)=>x.q.length-y.q.length);
+const pick=(a,...v)=>a.filter(x=>v.includes(x));
 // 조건이 같은 후보 가운데 이번 코스에 덜 나온 방향과 분야를 고른다
-const choose=(m,list,n,got)=>{const rest=mix(list).filter(x=>fit(x)&&!x.old&&!S.it[x.id]?.w).sort((x,y)=>last(x)-last(y)||(m==='mem'?size(x)-size(y):0));
- while(n-->0&&rest.length){const k=got.filter(x=>x.d==='kj').length*2-got.length,first=k&&rest.find(x=>x.d===(k>0?'jk':'kj'))||rest[0],c=t=>got.filter(x=>x.topic===t).length,
-  want=rest.filter(x=>last(x)===last(first)&&(x.d===first.d||!k)&&(m!=='mem'||size(x)===size(first))).sort((x,y)=>c(x.topic)-c(y.topic))[0];got.push(want);rest.splice(rest.indexOf(want),1)}};
-// 짧은 문장(LEVEL 1·2)만 고르면 24문제, 긴 발언(LEVEL 3·4)만 고르면 6문제, 섞으면 12+3문제
-const plan=()=>{const a=O.lv.some(v=>v<3),b=O.lv.some(v=>v>2);return a&&b?[12,3]:a?[TOTAL,0]:[0,6]};
-const course=()=>{const[short,long]=plan(),k=short/TOTAL,kinds=[['quick',M.quick*k,pool.quick],['num',M.num*k,pool.num],['mem',M.mem*k,pool.mem],['live',M.live*k,pool.live],['wit',M.wit/2*k,pool.wit.filter(x=>x.w)],['wit',M.wit/2*k,pool.wit.filter(x=>!x.w)]].map(([m,n,list])=>[m,n,list.filter(fit)]);
- const build=(kinds,total)=>{const got=kinds.flatMap(k=>k[2]).filter(x=>S.it[x.id]?.w).sort((x,y)=>last(x)-last(y)).slice(0,Math.floor(total/2)),need=kinds.map(([,n,list])=>Math.max(0,n-got.filter(x=>list.includes(x)).length));
-  // 복습 문장이 한 종류에 몰려 있으면 많은 종류부터 줄여 전체 문제 수를 맞춘다
-  while(got.length+need.reduce((a,b)=>a+b,0)>total)need[need.indexOf(Math.max(...need))]--;
-  kinds.map((k,i)=>[k,need[i]]).reverse().forEach(([k,n])=>choose(k[0],k[2],n,got));
-  // 고른 난이도에 없는 종류가 있으면 나머지에서 채운다
-  if(got.length<total)choose('',kinds.flatMap(k=>k[2]).filter(x=>!got.includes(x)),total-got.length,got);return got};
- const a=short?build(kinds,short):[],b=[];
- if(long){const lv=O.lv.filter(v=>v>2);b.push(...build(lv.map((v,i)=>['long',Math.floor(long/lv.length)+(i<long%lv.length?1:0),pool.long.filter(x=>x.lv===v&&fit(x))]),long))}
- return[...a,...b].sort((a,b)=>a.q.length-b.q.length).map(x=>x.id)};
+const choose=(m,list,n,got)=>{const rest=mix(list).filter(x=>way(x)&&!got.includes(x)).sort((x,y)=>last(x)-last(y)||(m==='mem'?size(x)-size(y):0));
+ while(n-->0&&rest.length){const k=got.filter(x=>x.d==='kj').length*2-got.length,first=k&&rest.find(x=>x.d===(k>0?'jk':'kj'))||rest[0],c=f=>got.filter(x=>x.field===f).length,
+  want=rest.filter(x=>last(x)===last(first)&&(x.d===first.d||!k)&&(m!=='mem'||size(x)===size(first))).sort((x,y)=>c(x.field)-c(y.field))[0];got.push(want);rest.splice(rest.indexOf(want),1)}};
+// 복습에 남긴 문장을 절반까지 먼저 넣고, 나머지를 종류별 문제 수에 맞춰 채운다
+const build=(kinds,total)=>{const all=kinds.flatMap(k=>k[2]).filter(way),got=all.filter(marked).sort((x,y)=>last(x)-last(y)).slice(0,Math.floor(total/2)),need=kinds.map(([,n,list])=>Math.max(0,n-got.filter(x=>list.includes(x)).length));
+ // 복습 문장이 한 종류에 몰려 있으면 많은 종류부터 줄여 전체 문제 수를 맞춘다
+ while(got.length+need.reduce((a,b)=>a+b,0)>total)need[need.indexOf(Math.max(...need))]--;
+ kinds.map((k,i)=>[k,need[i]]).reverse().forEach(([k,n])=>choose(k[0],k[2].filter(x=>!marked(x)),n,got));
+ // 고른 조건에 없는 종류가 있으면 나머지에서 채운다
+ for(const f of[x=>!marked(x),()=>true])if(got.length<total)choose('',all.filter(f),total-got.length,got);return got};
+const pack=a=>({q:a.map(x=>x.id)}),shorts=()=>[...pool.quick,...pool.num,...pool.mem,...pool.live,...pool.wit],now=a=>a.filter(x=>!x.old);
+// 순발력 훈련: 짧은 문장 24문제
+const drill=()=>{const v=pick(O.lv,1,2),ok=x=>!v.length||v.includes(x.lv),keepOld=x=>(!x.old||marked(x))&&ok(x);
+ return pack(byLen(build([['quick',M.quick,pool.quick],['num',M.num,pool.num],['mem',M.mem,pool.mem],['live',M.live,pool.live],['wit',M.wit/2,pool.wit.filter(x=>x.w)],['wit',M.wit/2,pool.wit.filter(x=>!x.w)]].map(([m,n,l])=>[m,n,l.filter(keepOld)]),TOTAL)))};
+// 오늘의 통역: 워밍업 6 + 문장 4 + 순차통역 2 + 복습에 남긴 문장 2분만큼
+const day=()=>{const s=pick(O.lv,1,2),l=pick(O.lv,3,4),w=!s.length||s.includes(1)?1:2,t=!s.length||s.includes(2)?2:1,L=l.length>1?[3,4]:[l[0]||3,l[0]||3],got=[],rest=f=>now(shorts()).filter(x=>x.lv===f);
+ const stage=(n,list,parts)=>{const from=got.length,free=a=>a.filter(x=>!marked(x));for(const[m,k,a]of parts)choose(m,free(a),k,got);
+  for(const a of[free(list),list])if(got.length<from+n)choose('',a,from+n-got.length,got);return byLen(got.slice(from))},at=(a,v)=>now(a).filter(x=>x.lv===v);
+ const a=[...stage(6,rest(w),[['wit',1,at(pool.wit,w).filter(x=>x.w)],['quick',5,at(pool.quick,w)]]),
+  ...stage(4,rest(t),[['num',1,at(pool.num,t)],['mem',1,at(pool.mem,t)],['live',1,at(pool.live,t)],['wit',1,at(pool.wit,t).filter(x=>!x.w)]]),
+  ...stage(2,pool.long.filter(x=>L.includes(x.lv)),L.map(v=>['long',1,at(pool.long,v)]))],back=weak().filter(x=>!a.includes(x));
+ return{q:[...a,...back].map(x=>x.id),lab:[['워밍업',6],['문장 통역',4],['순차통역',2],['복습',back.length]]}};
+// 복습에 남긴 문장 가운데 오래된 것부터 2분만큼. 나만의 교재는 넣지 않는다
+const weak=()=>{let t=120;const o=[];for(const x of wrongs().map(k=>by[k]).filter(x=>x.m!=='my'&&way(x))){const c=dur(x)*2+18;if(o.length&&c>t||o.length>4)break;o.push(x);t-=c}return o};
+// 실전 순차통역: 긴 발언 4개
+const seq=()=>{const v=O.sl;return pack(byLen(build(v.map((n,i)=>['long',v.length>1?2:4,pool.long.filter(x=>x.lv===n)]),4)))};
+// 분야별: 고른 분야에서 짧은 문장 10개와 긴 발언 2개까지. 예전에 뺀 문장도 그 분야를 고르면 나온다
+const field=()=>{const ok=x=>O.fd.includes(x.field)&&O.fl.includes(x.lv)&&way(x),a=shorts().filter(ok),b=pool.long.filter(ok),long=Math.min(a.length?2:4,b.length),short=Math.min(12-long,a.length);
+ const n=O.fd.length,split=(l,k)=>O.fd.map((f,i)=>['',Math.floor(k/n)+(i<k%n?1:0),l.filter(x=>x.field===f)]);return pack([...byLen(short?build(split(a,short),short):[]),...byLen(long?build(split(b,long),long):[])])};
 // 소리로 듣는 데 걸리는 시간을 어림해 답변 시간을 정한다. 짧은 문장은 15초
 const dur=x=>(x.d==='kj'?x.q.replace(/[^가-힣0-9]/g,'').length/5.5:[...x.q].reduce((a,c)=>a+(/[一-龠]/.test(c)?1.8:/[ぁ-んァ-ヶー0-9]/.test(c)?1:0),0)/7),secs=x=>dur(x)<7?15:Math.min(90,Math.round(dur(x)*1.3+12));
 
@@ -138,40 +159,104 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 // ---- 첫 화면
 const modes={voice:['말하기','말하면 글자로 바뀝니다. 다 했으면 ‘다 했어요’를 눌러 모범 통역과 비교하세요.'],type:['타이핑·받아쓰기','키보드로 적거나 키보드의 마이크로 말합니다. 일본어로 답할 때는 일본어 키보드로 바꿔 주세요.'+(SOLO?'':' AI 피드백은 버튼을 누를 때만 받고, 이때 Claude 사용량을 씁니다.')]};
 const LV=['짧은 표현, 신조어, 순간 반응','복합 문장, 경어, 숫자, 뉘앙스','20~40초 발언의 조건과 핵심을 기억해 옮기기','협상, 발표, 인터뷰 등 전문 통역'];
-const home=()=>{hush();stopAll();const w=wrongs(),run=load('tong-run',null);if(run)keep('tong-run',{...run,at:0});const n=S.days[today()]||0;
- app.innerHTML=`<header class="top"><div class="w"><h1>오늘의 통역 ${MIN}분</h1><p>${n?`오늘 ${n}문제를 했습니다.`:`듣고 바로 통역합니다. 짧은 문장에서 시작해 조금씩 길어지고, 모두 ${plan()[0]+plan()[1]}문제입니다.`}</p>
- ${run?`<button class="go" id="resume" style="margin-bottom:10px">하던 연습 이어서 하기 (${run.i+1}/${run.q.length})</button>`:''}<button class="go" id="start">${MIN}분 코스 시작</button>${w.length?`<button id="review" style="width:100%;margin-top:10px">복습 ${w.length}문장 하기</button>`:''}</div></header>
- <div class="w"><section class="set"><h2>추가 공부</h2><p style="margin-bottom:10px">더 하고 싶은 날, 관심 있는 문장을 붙여 넣어 연습합니다. 하루 코스에는 섞이지 않습니다.</p><button id="my" style="font-size:16px;padding:8px 14px">내 문장${mine.length?` ${mine.length}개`:''}</button></section><section class="set"><h2>답하는 방법</h2><div class="pick">${Object.keys(modes).map(k=>`<button data-m="${k}" aria-pressed="${O.mode===k}">${modes[k][0]}</button>`).join('')}</div><p>${modes[O.mode][1]}</p></section>
- <section class="set"><h2>난이도</h2><div class="pick">${LV.map((t,i)=>`<button data-lv="${i+1}" aria-pressed="${O.lv.includes(i+1)}">LEVEL ${i+1}</button>`).join('')}</div><p>${O.lv.map(v=>`LEVEL ${v}: ${LV[v-1]}`).join('<br>')}<br>여러 개를 함께 고를 수 있습니다.</p></section>
- <section class="set"><h2>듣는 방법</h2><div class="pick">${[['free','연습 모드'],['once','실전 모드']].map(([k,t])=>`<button data-p="${k}" aria-pressed="${O.play===k}">${t}</button>`).join('')}</div><p>${O.play==='once'?'한 번만 듣고 통역합니다. 소리가 나오지 않을 때만 다시 들을 수 있습니다.':'여러 번 다시 들을 수 있습니다.'}</p></section>
- <section class="set"><h2>방향</h2><div class="pick">${[['mix','섞어서'],['kj','한→일'],['jk','일→한']].map(([k,t])=>`<button data-d="${k}" aria-pressed="${O.dir===k}">${t}</button>`).join('')}</div></section>
- <section class="set"><h2>말 속도</h2><div class="pick">${[[.8,'천천히'],[1,'보통'],[1.2,'빠르게']].map(([k,t])=>`<button data-r="${k}" aria-pressed="${O.rate===k}">${t}</button>`).join('')}</div></section>
- <section class="set" id="wrong"><h2>${w.length?`복습할 문장 ${w.length}개`:'복습할 문장 없음'}</h2>${w.length?`<button id="retry" class="go">모아서 복습하기</button>${w.map(k=>{const y=by[k],t=S.it[k],[f,g]=L(y.d).map(tag);return`<details><summary lang="${f}">${esc(y.q)}</summary>${y.a?`<p lang="${g}"><strong>${esc(y.a)}</strong></p>`:''}${t.a?`<p>내 통역: <span lang="${g}">${esc(t.a)}</span></p>`:''}${t.g?.length?`<p>아쉬운 점: ${esc(t.g.join(', '))}</p>`:''}${t.n?`<p>메모: ${esc(t.n)}</p>`:''}<button data-out="${k}">복습에서 빼기</button></details>`}).join('')}`:'<p>문제를 푼 뒤 ‘복습에 남기기’를 누르면 여기에 모이고, 다음 코스에도 다시 나옵니다.</p>'}</section><p class="src" id="ver" data-v="${VER}" style="padding-block:20px 40px">버전 ${VER}</p></div>`;
- fresh();scrollTo(0,0);const on=(s,f)=>app.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b.dataset));
- const opt=(k,v)=>{O[k]=v;keep('tong-opt',O);const y=scrollY;home();scrollTo(0,y)};
- $('my').onclick=()=>corner();on('[data-m]',d=>opt('mode',d.m));on('[data-d]',d=>opt('dir',d.d));on('[data-p]',d=>opt('play',d.p));on('[data-lv]',d=>{const v=+d.lv,a=O.lv.includes(v)?O.lv.filter(y=>y!==v):[...O.lv,v].sort();if(a.length)opt('lv',a)});on('[data-r]',d=>opt('rate',+d.r));on('[data-out]',d=>{S.it[d.out]={...S.it[d.out],w:0,t:Date.now()};save();const y=scrollY;home();scrollTo(0,y)});
- $('start').onclick=()=>begin(course());if(run)$('resume').onclick=()=>go(run);if($('review'))$('review').onclick=()=>begin(w);if($('retry'))$('retry').onclick=()=>begin(w)};
-// ---- 내 문장 화면
-const corner=(msg='')=>{const n=Math.min(10,mine.length);
- app.innerHTML=`<div class="bar"><div class="w"><button id="quit">나가기</button><span>내 문장</span></div></div><main class="w" style="padding-block:22px 60px;display:grid;gap:16px">
- <div><p class="dir">내 문장으로 연습</p><p class="ctx">한국어나 일본어 문장을 붙여 넣으면 반대 언어로 통역하는 문제가 됩니다. 줄마다 한 문제이고, 긴 문단은 두 문장씩 나눕니다.</p></div>
- <textarea id="stuff" aria-label="연습할 문장" placeholder="관심 있는 문장을 여기에 붙여 넣으세요"></textarea><button id="add" class="go">문장 저장하기</button><p id="mymsg" class="warn" role="status">${esc(msg)}</p>
+let setOpen=false;
+const bind=(s,f)=>app.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b.dataset,b)),stay=f=>{const y=scrollY;f();scrollTo(0,y)};
+const page=(title,body)=>{hush();stopAll();app.innerHTML=`<div class="bar"><div class="w"><button id="quit">나가기</button><span>${title}</span></div></div><main class="w" style="padding-block:22px 60px;display:grid;gap:16px">${body}</main>`;scrollTo(0,0);$('quit').onclick=home};
+const lvs=(on,list,k)=>list.map(i=>`<button data-${k}="${i}" aria-pressed="${on.includes(i)}">LEVEL ${i}</button>`).join(''),toggle=(a,v)=>a.includes(v)?a.filter(y=>y!==v):[...a,v].sort();
+const home=()=>{hush();stopAll();const w=wrongs(),run=load('tong-run',null);if(run)keep('tong-run',{...run,at:0});const n=S.days[today()]||0,back=weak().length,press=(k,a)=>a.map(([v,t])=>`<button data-${k}="${v}" aria-pressed="${O[{m:'mode',d:'dir',p:'play',r:'rate'}[k]]===v}">${t}</button>`).join('');
+ const dirs=[['mix','섞어서'],['kj','한→일'],['jk','일→한']],rates=[[.8,'천천히'],[1,'보통'],[1.2,'빠르게']],nm=(a,v)=>(a.find(x=>x[0]===v)||a[0])[1];
+ app.innerHTML=`<header class="top"><div class="w"><h1>KOTOBA DAILY</h1><p>${n?`오늘 ${n}문제를 했습니다.`:`매일 ${MIN}분, 통역의 감각을 잃지 않기 위해.`}</p>
+ ${run?`<button class="go" id="resume" style="margin-bottom:10px">하던 연습 이어서 하기 (${run.i+1}/${run.q.length})</button>`:''}<button class="go" id="start">오늘의 통역 ${MIN}분<span>워밍업 6, 문장 4, 순차통역 2${back?`, 복습 ${back}`:''}</span></button></div></header>
+ <div class="w"><nav class="menu">${[['drill','순발력 훈련',`짧은 문장 ${TOTAL}문제`],['seq','실전 순차통역','20~40초 발언 듣고 옮기기'],['field','분야별 집중 훈련','관심 분야만 골라서'],['my','나만의 교재',mine.length?`내가 넣은 문장 ${mine.length}개`:'원하는 문장으로 연습'],['review','오늘의 복습',w.length?`남긴 문장 ${w.length}개`:'남긴 문장이 없습니다'],['rec','나의 학습 기록','날짜별로 푼 문제']].map(([i,t,d])=>`<button id="${i}">${t}<span>${d}</span></button>`).join('')}</nav>
+ <details id="set" ${setOpen?'open':''}><summary>연습 설정<span>${modes[O.mode][0]}, LEVEL ${O.lv.join('·')}, ${nm(dirs,O.dir)}, ${nm(rates,O.rate)}, ${O.play==='once'?'실전 모드':'연습 모드'}</span></summary>
+ <section class="set"><h2>답하는 방법</h2><div class="pick">${press('m',Object.keys(modes).map(k=>[k,modes[k][0]]))}</div><p>${modes[O.mode][1]}</p></section>
+ <section class="set"><h2>난이도</h2><div class="pick">${lvs(O.lv,[1,2,3,4],'lv')}</div><p>${O.lv.map(v=>`LEVEL ${v}: ${LV[v-1]}`).join('<br>')}<br>오늘의 통역과 순발력 훈련에 쓰입니다. 짧은 문장은 LEVEL 1·2, 순차통역은 LEVEL 3·4에서 나옵니다. 3·4를 고르지 않으면 순차통역은 LEVEL 3으로 나옵니다.</p></section>
+ <section class="set"><h2>듣는 방법</h2><div class="pick">${press('p',[['free','연습 모드'],['once','실전 모드']])}</div><p>${O.play==='once'?'한 번만 듣고 통역합니다. 소리가 나오지 않을 때만 다시 들을 수 있습니다.':'여러 번 다시 들을 수 있습니다.'}</p></section>
+ <section class="set"><h2>방향</h2><div class="pick">${press('d',dirs)}</div></section><section class="set"><h2>말 속도</h2><div class="pick">${press('r',rates)}</div></section></details>
+ <p class="src" id="ver" data-v="${VER}" style="padding-block:20px 40px">버전 ${VER}</p></div>`;
+ fresh();scrollTo(0,0);const opt=(k,v)=>{O[k]=v;keep('tong-opt',O);stay(home)};$('set').ontoggle=()=>setOpen=$('set')?.open??setOpen;
+ bind('[data-m]',d=>opt('mode',d.m));bind('[data-d]',d=>opt('dir',d.d));bind('[data-p]',d=>opt('play',d.p));bind('[data-lv]',d=>{const a=toggle(O.lv,+d.lv);if(a.length)opt('lv',a)});bind('[data-r]',d=>opt('rate',+d.r));
+ $('start').onclick=()=>begin(day());$('drill').onclick=()=>begin(drill());$('seq').onclick=seqPage;$('field').onclick=fieldPage;$('my').onclick=()=>corner();$('review').onclick=reviewPage;$('rec').onclick=recPage;if(run)$('resume').onclick=()=>go(run)};
+// ---- 실전 순차통역, 분야별, 복습, 기록
+const seqPage=()=>{page('실전 순차통역',`<div><p class="dir">긴 발언 4개</p><p class="ctx">20~40초 발언을 끝까지 듣고, 메모를 보며 한 번에 통역합니다. 10분쯤 걸립니다.</p></div>
+ <section><h2>난이도</h2><div class="pick">${lvs(O.sl,[3,4],'sl')}</div><p class="ctx" style="margin-top:8px">${O.sl.map(v=>`LEVEL ${v}: ${LV[v-1]}`).join('<br>')}</p></section><button id="go" class="go">시작하기</button>`);
+ bind('[data-sl]',d=>{const a=toggle(O.sl,+d.sl);if(a.length){O.sl=a;keep('tong-opt',O);stay(seqPage)}});$('go').onclick=()=>begin(seq())};
+const fieldPage=()=>{const n=O.fd.length?field().q.length:0;page('분야별 집중 훈련',`<div><p class="dir">어떤 분야를 연습할까요?</p><p class="ctx">여러 분야를 함께 골라도 됩니다.</p></div>
+ <div class="pick">${FD.map(([k,t])=>`<button data-f="${k}" aria-pressed="${O.fd.includes(k)}">${t}</button>`).join('')}</div>
+ <section><h2>난이도</h2><div class="pick">${lvs(O.fl,[1,2,3,4],'fl')}</div></section>
+ <button id="go" class="go" ${n?'':'disabled'}>${n?`${n}문제 시작하기`:O.fd.length?'이 조건에 맞는 문장이 없습니다':'분야를 골라 주세요'}</button>`);
+ const set=(k,v)=>{O[k]=v;keep('tong-opt',O);stay(fieldPage)};bind('[data-f]',d=>set('fd',toggle(O.fd,d.f)));bind('[data-fl]',d=>{const a=toggle(O.fl,+d.fl);if(a.length)set('fl',a)});$('go').onclick=()=>begin(field())};
+const reviewPage=()=>{const w=wrongs();page('오늘의 복습',`<section id="wrong"><h2>${w.length?`복습할 문장 ${w.length}개`:'복습할 문장 없음'}</h2>${w.length?`<button id="retry" class="go">모아서 복습하기</button>${w.map(k=>{const y=by[k],t=S.it[k],[f,g]=L(y.d).map(tag);return`<details><summary lang="${f}">${esc(y.q)}</summary>${y.a?`<p lang="${g}"><strong>${esc(y.a)}</strong></p>`:''}${t.a?`<p>내 통역: <span lang="${g}">${esc(t.a)}</span></p>`:''}${t.g?.length?`<p>아쉬운 점: ${esc(t.g.join(', '))}</p>`:''}${t.n?`<p>메모: ${esc(t.n)}</p>`:''}<button data-out="${k}">복습에서 빼기</button></details>`}).join('')}`:'<p class="ctx">문제를 푼 뒤 ‘복습에 남기기’를 누르면 여기에 모이고, 오늘의 통역 끝에도 다시 나옵니다.</p>'}</section>`);
+ bind('[data-out]',d=>{S.it[d.out]={...S.it[d.out],w:0,t:Date.now()};save();stay(reviewPage)});if(w.length)$('retry').onclick=()=>begin({q:w})};
+const recPage=()=>{const d=Object.entries(S.days).filter(x=>x[1]>0).sort((a,b)=>a[0]<b[0]?1:-1),sum=a=>a.reduce((t,x)=>t+x[1],0),from=new Date;from.setDate(from.getDate()-6);const wk=[from.getFullYear(),from.getMonth()+1,from.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
+ page('나의 학습 기록',d.length?`<table><tbody>${[['오늘',`${S.days[today()]||0}문제`],['최근 7일',`${sum(d.filter(x=>x[0]>=wk))}문제`],['지금까지',`${sum(d)}문제`],['연습한 날',`${d.length}일`]].map(([a,b])=>`<tr><td>${a}</td><td><strong>${b}</strong></td></tr>`).join('')}</tbody></table>
+ <section><h2>날짜별</h2><table><tbody>${d.slice(0,30).map(([k,n])=>`<tr><td>${k.replace(/-/g,'.')}</td><td>${n}문제</td></tr>`).join('')}</tbody></table></section><p class="src">나만의 교재로 연습한 문제는 넣지 않은 숫자입니다.</p>`:'<p class="dir">아직 기록이 없습니다</p><p class="ctx">오늘의 통역을 시작하면 여기에 날짜별로 쌓입니다.</p>')};
+// ---- 나만의 교재: 붙여 넣은 글이 문장인지 AI가 만든 JSON인지 스스로 알아본다
+const lang=q=>{const k=(q.match(/[가-힣]/g)||[]).length,j=(q.match(/[ぁ-んァ-ヶ]/g)||[]).length;return k||j?(k>=j?'kj':'jk'):/[一-龠]/.test(q)?'jk':''};
+const KEYS={q:'원문 q source src original text sentence 문장',a:'모범통역 모범 통역 번역 a model ref target translation',alt:'대안표현 대안 다른표현 alt alternatives alternative',alt0:'자연스러운대안 자연스러운표현',alt1:'비즈니스표현 비즈니스',voc:'핵심어휘 핵심단어 핵심표현 어휘 단어 voc vocab vocabulary key keywords',n:'주의사항 주의점 주의할점 주의 n note notes caution',field:'분야 field topic category',lv:'난이도 lv level difficulty',memo:'나의메모 메모 memo'},ALT=['자연스러운 대안','비즈니스 표현'];
+const keyOf={};for(const k in KEYS)KEYS[k].split(' ').forEach(w=>keyOf[w]=k);
+const txt=(v,n=600)=>(Array.isArray(v)?v.map(y=>txt(y)).join(' '):v&&typeof v==='object'?Object.values(v).map(y=>txt(y)).join(' '):String(v??'')).trim().slice(0,n);
+// [[앞, 뒤]] 모양으로 맞춘다. 배열, 객체, "앞: 뒤" 글을 모두 받는다
+const pairs=(v,one)=>{const a=v==null?[]:typeof v==='string'?v.split('\n'):Array.isArray(v)?v:Object.entries(v);return a.map((y,i)=>{const p=typeof y==='string'?y.split(/\s*[:：]\s*(.*)/s).slice(0,2):Array.isArray(y)?y:y&&typeof y==='object'?Object.values(y):[y],[f,g]=p.map(z=>txt(z,300));return one&&!g?[one[i]||'다른 표현',f]:[f,g||'']}).filter(y=>y[0]&&(!one||y[1])).slice(0,12)};
+const fieldOf=v=>{const t=txt(v,60);return FD.find(([k,n])=>k===t||n.split(/[·\s]/).some(w=>t.toUpperCase().includes(w.slice(0,2))))?.[0]||''};
+const norm=o=>{const g={};for(const k in o){const m=keyOf[k.toLowerCase().replace(/[\s_·.-]/g,'')];if(m&&g[m]==null)g[m]=o[k]}const q=txt(g.q);if(!q)return null;const d=lang(q);if(!d)return null;
+ const a=txt(g.a,1000),alt=pairs(g.alt,ALT);['alt0','alt1'].forEach((k,i)=>g[k]&&alt.push([ALT[i],txt(g[k],300)]));const x={d,q,a:a&&lang(a)&&lang(a)!==d?a:''},lv=+(/[1-4]/.exec(txt(g.lv,20))||[])[0],f=fieldOf(g.field);
+ if(alt.length)x.alt=alt.slice(0,4);const voc=pairs(g.voc);if(voc.length)x.voc=voc;for(const k of['n','memo'])if(txt(g[k]))x[k]=txt(g[k]);if(f)x.field=f;if(lv)x.lv=lv;return Object.assign(x,a&&!x.a?{bad:1}:{})};
+const parse=raw=>{if(!/\{\s*["“”„'‘’][^"“”'‘’]{1,24}["“”'‘’]\s*[:：]/.test(raw))return null;const has=o=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).some(k=>keyOf[k.toLowerCase().replace(/[\s_·.-]/g,'')]==='q'),list=v=>Array.isArray(v)?v:has(v)?[v]:Object.values(v||{}).find(Array.isArray);
+ const fix=t=>t.replace(/[“”„]/g,'"').replace(/"\s*：/g,'":').replace(/,(?=\s*[}\]])/g,''),i=raw.search(/\[\s*\{|\{/),j=Math.max(raw.lastIndexOf('}'),raw.lastIndexOf(']'));
+ for(const f of[t=>t,fix])try{const l=list(JSON.parse(f(raw.slice(i,j+1))));if(l)return{list:l.slice(0,100),cut:false}}catch{}
+ // 통째로 읽을 수 없으면 온전한 묶음만 골라낸다
+ const t=fix(raw.slice(i)),st=[],out=[];let s=false;for(let k=0;k<t.length;k++){const c=t[k];if(s){if(c==='\\')k++;else if(c==='"')s=false}else if(c==='"')s=true;else if(c==='{')st.push(k);else if(c==='}'&&st.length){try{const o=JSON.parse(t.slice(st.pop(),k+1));if(has(o))out.push(o)}catch{}}}
+ return{list:out.slice(0,100),cut:out.length>0}};
+const request=()=>{const f=$('pf').value,l=$('pl').value,d=$('pd').value,n=$('pn').value,t=$('pt').value.trim();return`한일·일한 통역 연습 교재를 만들어 주세요.
+
+조건
+- 분야: ${f?FN[f]:'여러 분야를 섞어서'}${t?`\n- 주제: ${t}`:''}
+- 난이도: ${l?`LEVEL ${l} (${LV[l-1]})`:'LEVEL 1~4를 섞어서 (1 짧은 표현, 2 복합 문장, 3은 20~40초 발언, 4는 협상·발표·인터뷰)'}
+- 방향: ${{kj:'한국어를 일본어로',jk:'일본어를 한국어로',mix:'한국어를 일본어로, 일본어를 한국어로 절반씩'}[d]}
+- 개수: ${n}개
+- 실제 통역 현장에서 사람이 입으로 할 법한 자연스러운 말로 써 주세요. 교과서 문장이나 번역투는 피해 주세요.
+- 모범 통역은 직역하지 말고 상대와 자리에 맞는 말투로 써 주세요.
+- 확인되지 않은 사실, 통계, 실제 인물의 발언을 지어내지 마세요. 필요하면 가상의 상황으로 써 주세요.
+
+출력은 아래 모양의 JSON 배열만 써 주세요. 설명은 붙이지 마세요.
+[{"원문":"…","모범 통역":"…","대안 표현":{"자연스러운 대안":"…","비즈니스 표현":"…"},"핵심 어휘":[["원문 속 표현","통역한 표현"]],"주의 사항":"틀리기 쉬운 점을 한국어로 한두 문장","분야":"${f?FN[f]:FD.map(x=>x[1]).join(' / ')+' 중 하나'}","난이도":${l||'1~4 중 숫자'}}]`};
+let mf='';const oldApp=()=>{const o=load('kotoba-daily-interp-v1',null)?.custom;return Array.isArray(o)?o.map(x=>norm(x||{})).filter(x=>x&&!mine.some(y=>y.q===x.q)):[]};
+const store=(items,msg)=>{const before=mine,t=Date.now().toString(36);mine=[...items.map((x,i)=>{const{bad,...y}=x;return{id:'u-'+t+i,...y}}),...mine];if(saveMine()){corner(msg);return}mine=before;reg();$('mymsg').textContent='저장 공간이 부족해 저장하지 못했습니다. 안 쓰는 문장을 지운 뒤 다시 해 주세요.'};
+const corner=(msg='')=>{const have=FD.filter(([k])=>mine.some(x=>x.field===k));if(mf&&!have.some(f=>f[0]===mf))mf='';const list=mf?mine.filter(x=>x.field===mf):mine,n=Math.min(10,list.length),old=oldApp(),sel=(id,a)=>`<select id="${id}">${a.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`,alt=(x,i)=>x.alt?.find(y=>y[0]===ALT[i])?.[1]||'';
+ const box=(x,k,t,v,l,h='')=>`<label for="${k}-${x.id}">${t}</label><textarea id="${k}-${x.id}" data-k="${k}" ${l?`lang="${l}"`:''} placeholder="${h}">${esc(v)}</textarea>`,opts=(a,v)=>a.map(([k,t])=>`<option value="${k}" ${String(k)===String(v||'')?'selected':''}>${t}</option>`).join('');
+ page('나만의 교재',`<div><p class="dir">내 문장으로 연습</p><p class="ctx">한국어나 일본어 문장을 붙여 넣으면 줄마다 한 문제가 됩니다. AI에게 받은 교재를 통째로 붙여 넣어도 됩니다.</p></div>
+ <textarea id="stuff" aria-label="연습할 문장" placeholder="문장이나 AI가 만든 교재를 여기에 붙여 넣으세요"></textarea><button id="add" class="go">저장하기</button><p id="mymsg" class="warn" role="status">${esc(msg)}</p>
+ ${old.length?`<div class="box"><p>예전 Kotoba Daily에 넣어 둔 문장 ${old.length}개가 있습니다. 원래 기록은 그대로 두고 복사해 옵니다.</p><div class="pick"><button id="old">가져오기</button></div></div>`:''}
+ <details id="ask"><summary>AI에게 교재 부탁하기</summary><p>아래에서 고른 뒤 요청문을 복사해 ChatGPT나 Claude에 붙여 넣으세요. 받은 답을 복사해 위 칸에 넣으면 됩니다.</p>
+ <div class="two"><div><label for="pf">분야</label>${sel('pf',[['','섞어서'],...FD])}</div><div><label for="pl">난이도</label>${sel('pl',[['','섞어서'],...[1,2,3,4].map(v=>[v,'LEVEL '+v])])}</div><div><label for="pd">방향</label>${sel('pd',[['mix','섞어서'],['kj','한→일'],['jk','일→한']])}</div><div><label for="pn">개수</label>${sel('pn',[5,10,20].map(v=>[v,v+'개']))}</div></div>
+ <label for="pt" style="margin-top:12px">주제 (원할 때만)</label><input type="text" id="pt" maxlength="80" placeholder="예: 전시회 개막 인사"><p class="src" style="margin:8px 0!important">실제 회사 이름이나 계약 내용은 넣지 않는 것이 안전합니다.</p>
+ <button id="copy" class="go">AI 요청문 복사</button><p id="copymsg" class="warn" role="status"></p><textarea id="prompt" aria-label="AI 요청문" readonly hidden></textarea></details>
+ ${have.length?`<section><h2>연습할 분야</h2><div class="pick">${[['','전체'],...have].map(([k,t])=>`<button data-mf="${k}" aria-pressed="${mf===k}">${t}</button>`).join('')}</div></section>`:''}
  ${n?`<button id="myrun" class="go">${n}문장 연습하기</button>`:''}
- <section id="sets"><h2>${n?`저장한 문장 ${mine.length}개`:'아직 저장한 문장이 없습니다'}</h2>${mine.map(x=>{const[f,g]=L(x.d);return`<details><summary lang="${tag(f)}">${esc(x.q)}</summary><label for="a-${x.id}">모범 통역 (원할 때만)</label><textarea id="a-${x.id}" data-a="${x.id}" lang="${tag(g)}" placeholder="비워 두어도 연습할 수 있습니다">${esc(x.a)}</textarea><button data-del="${x.id}" style="margin-top:8px">지우기</button></details>`}).join('')}</section>
- <p class="src">넣은 문장은 이 기기에만 저장됩니다. 한 번에 10문장까지, 덜 연습한 문장부터 나옵니다.</p></main>`;
- scrollTo(0,0);$('quit').onclick=home;if(n)$('myrun').onclick=()=>begin([...mine].sort((a,b)=>(S.it[a.id]?.t||0)-(S.it[b.id]?.t||0)).slice(0,10).map(x=>x.id));
- app.querySelectorAll('[data-a]').forEach(b=>b.oninput=()=>setModel(b.dataset.a,b.value));
- app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지워집니다';return}const k=b.dataset.del;mine=mine.filter(x=>x.id!==k);delete S.it[k];saveMine();save();const y=scrollY;corner('지웠습니다.');scrollTo(0,y)});
+ <section id="sets"><h2>${mine.length?`저장한 문장 ${list.length}개`:'아직 저장한 문장이 없습니다'}</h2>${list.map(x=>{const[f,g]=L(x.d).map(tag);return`<details data-id="${x.id}"><summary lang="${f}">${esc(x.q)}</summary><p class="src">${x.d==='kj'?'한국어를 일본어로':'일본어를 한국어로'}. 고친 내용은 바로 저장되고, 원문 말고는 비워 두어도 됩니다.</p>
+ ${box(x,'q','원문',x.q,f)}${box(x,'a','모범 통역',x.a,g)}${box(x,'alt0','자연스러운 대안',alt(x,0),g)}${box(x,'alt1','비즈니스 표현',alt(x,1),g)}${box(x,'voc','핵심 어휘',(x.voc||[]).map(y=>y.join(': ')).join('\n'),'','한 줄에 하나씩, 단어: 뜻')}${box(x,'n','주의 사항',x.n,'')}${box(x,'memo','나의 메모',x.memo,'')}
+ <div class="two"><div><label for="field-${x.id}">분야</label><select id="field-${x.id}" data-k="field">${opts([['','정하지 않음'],...FD],x.field)}</select></div><div><label for="lv-${x.id}">난이도</label><select id="lv-${x.id}" data-k="lv">${opts([['','정하지 않음'],...[1,2,3,4].map(v=>[v,'LEVEL '+v])],x.lv)}</select></div></div>
+ <button data-del="${x.id}" style="margin-top:12px">지우기</button></details>`}).join('')}</section>
+ <p class="src">넣은 문장은 이 기기에만 저장되고, 오늘의 통역과 기본 코스에는 섞이지 않습니다. 한 번에 10문장까지, 덜 연습한 문장부터 나옵니다.</p>`);
+ if(n)$('myrun').onclick=()=>begin({q:[...list].sort((a,b)=>(S.it[a.id]?.t||0)-(S.it[b.id]?.t||0)).slice(0,10).map(x=>x.id)});
+ bind('[data-mf]',d=>{mf=d.mf;stay(()=>corner())});if(old.length)$('old').onclick=()=>store(old,`${old.length}문장을 가져왔습니다.`);
+ $('copy').onclick=async()=>{const t=request(),b=$('prompt');b.value=t;try{await navigator.clipboard.writeText(t);b.hidden=true;$('copymsg').textContent='복사했습니다. ChatGPT나 Claude에 붙여 넣으세요.'}catch{b.hidden=false;b.focus();b.select();$('copymsg').textContent='자동 복사가 막혀 있습니다. 아래 글을 길게 눌러 모두 선택한 뒤 복사해 주세요.'}};
+ app.querySelectorAll('[data-k]').forEach(b=>b.oninput=()=>{const k=b.dataset.k,id=b.closest('[data-id]').dataset.id,v=b.value.trim();if(k==='q'&&!lang(v))return;
+  const ok=(mine=mine.map(x=>{if(x.id!==id)return x;const y={...x};if(k==='q'){y.q=v.slice(0,600);y.d=lang(v)}else if(k==='voc')y.voc=pairs(v);else if(/^alt/.test(k)){const l=ALT[k[3]];y.alt=[...(x.alt||[]).filter(z=>z[0]!==l),...(v?[[l,v.slice(0,300)]]:[])].sort((a,b)=>(ALT.indexOf(a[0])+3)%3-(ALT.indexOf(b[0])+3)%3)}else y[k]=k==='lv'?+v||'':v.slice(0,1000);return y}),saveMine());if(!ok)$('mymsg').textContent='저장 공간이 부족해 고친 내용을 저장하지 못했습니다.'});
+ bind('[data-del]',(d,b)=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지워집니다';return}mine=mine.filter(x=>x.id!==d.del);delete S.it[d.del];saveMine();save();stay(()=>corner('지웠습니다.'))});
  $('add').onclick=()=>{const raw=$('stuff').value,say=t=>$('mymsg').textContent=t;if(!raw.trim())return say('연습할 문장을 먼저 붙여 넣어 주세요.');
-  let link=0,odd=0,dup=0;const out=[];split(raw).forEach((q,i)=>{if(/^https?:\/\/\S+$/.test(q))return link++;const d=/[가-힣]/.test(q)?'kj':/[ぁ-んァ-ヶ一-龠]/.test(q)?'jk':'';if(!d)return odd++;if([...mine,...out].some(x=>x.q===q))return dup++;out.push({id:'u-'+Date.now().toString(36)+i,d,q:q.slice(0,600),a:''})});
-  const note=[out.length?`${out.length}문장을 저장했습니다.`:'',dup?`이미 있는 문장 ${dup}개는 넣지 않았습니다.`:'',odd?`한국어나 일본어가 아닌 줄 ${odd}개는 뺐습니다.`:'',link?'링크는 읽어 올 수 없으니 기사에서 문장을 복사해 주세요.':''].filter(Boolean).join(' ');
-  if(!out.length)return say(note);mine=[...out,...mine];saveMine();corner(note)}};
-const begin=q=>go({q,i:0,miss:[]});const EVAL=[['뜻 전달','원문의 의미를 정확히 전달했다.'],['숫자·조건·이름','중요한 숫자, 조건, 고유명사를 빠뜨리지 않았다.'],['자연스러운 표현','자연스러운 표현을 사용했다.'],['경어','상황에 적합한 경어를 사용했다.'],['머뭇거림','머뭇거리지 않고 전달했다.']];
+  let link=0,odd=0,dup=0,none=0,bad=0;const out=[],js=parse(raw),take=x=>{if([...mine,...out].some(y=>y.q===x.q))return dup++;if(x.bad)bad++;out.push(x)};
+  if(js)js.list.forEach(o=>{const x=norm(o&&typeof o==='object'?o:{});x?take(x):none++});else split(raw).forEach(q=>{if(/^https?:\/\/\S+$/.test(q))return link++;const d=lang(q);if(!d)return odd++;take({d,q:q.slice(0,600),a:''})});
+  const note=[out.length?`${out.length}문장을 저장했습니다.`:'',js?.cut?'글이 중간에 잘려 있거나 깨진 부분이 있어 온전한 문장만 넣었습니다.':'',none?`원문이 없는 항목 ${none}개는 건너뛰었습니다.`:'',bad?`모범 통역의 언어가 맞지 않는 ${bad}개는 모범 통역을 비워 두었습니다.`:'',dup?`이미 있는 문장 ${dup}개는 넣지 않았습니다.`:'',odd?`한국어나 일본어가 아닌 줄 ${odd}개는 뺐습니다.`:'',link?'링크는 읽어 올 수 없으니 기사에서 문장을 복사해 주세요.':''].filter(Boolean).join(' ');
+  if(!out.length)return say(note||'붙여 넣은 교재를 읽지 못했습니다. AI에게 “JSON 배열만 다시 써 줘”라고 부탁한 뒤 다시 붙여 넣어 주세요.');store(out,note)}};
+const begin=r=>go({...r,i:0,miss:[]});const EVAL=[['뜻 전달','원문의 의미를 정확히 전달했다.'],['숫자·조건·이름','중요한 숫자, 조건, 고유명사를 빠뜨리지 않았다.'],['자연스러운 표현','자연스러운 표현을 사용했다.'],['경어','상황에 적합한 경어를 사용했다.'],['머뭇거림','머뭇거리지 않고 전달했다.']];
 
 // ---- 문제 화면
 let R=null,tick=null,step=0;const stopAll=()=>{clearInterval(tick);tick=null;ac?.abort();try{sr?.abort()}catch{}sr=null;step++};
 const go=r=>{r.q=r.q.filter(k=>by[k]);if(!r.q[r.i])return finish(r);R=r;r.at=Date.now();keep('tong-run',r);show()};
-const frame=(x,body,foot)=>`<div class="bar"><div class="w"><button id="quit">나가기</button><span>${x.m==='my'?'내 문장 ':''}${R.i+1}/${R.q.length}</span></div><div class="prog"><i style="width:${R.i/R.q.length*100}%"></i></div></div>
+const part=()=>{let n=R.i;for(const[t,k]of R.lab||[]){if(n<k)return t+' ';n-=k}return''};
+const frame=(x,body,foot)=>`<div class="bar"><div class="w"><button id="quit">나가기</button><span>${x.m==='my'?'내 문장 ':part()}${R.i+1}/${R.q.length}</span></div><div class="prog"><i style="width:${R.i/R.q.length*100}%"></i></div></div>
  <main class="w" id="item" data-id="${x.id}">${body}</main><div class="foot"><div class="w">${foot}</div></div>`;
 const head=x=>{const sc=scene[x.id];return`<div><p class="dir">${x.d==='kj'?'한국어 → 일본어':'일본어 → 한국어'}</p><p class="ctx">${sc?`${esc(sc.title)}, ${esc(x.s)}의 말. ${esc(sc.who)}`:x.c?`${esc(x.c)} 하는 말`:'듣고 바로 통역하세요.'}</p></div>`};
 let srOld=null,srWorked=false;
@@ -240,11 +325,12 @@ const result=(x,mine,jot,late)=>{stopAll();const[from,to]=L(x.d),nc=numCheck(x,m
  <div class="pick"><button id="hear">${x.a?'모범 통역 듣기':'원문 다시 듣기'}</button></div>
  ${x.m==='my'&&!x.a?`<div id="noting"><label for="mymodel">모범 통역 (원할 때만)</label><textarea id="mymodel" lang="${tag(to)}" placeholder="적어 두면 다음부터 함께 비교합니다"></textarea></div>`:''}
  <p id="numck" class="warn" ${nc?'':'hidden'}>${esc(nc)}</p>
- ${x.alt?`<div><h2>다르게 말하면</h2>${x.alt.map(([l,t])=>`<p style="margin-top:8px"><span class="ctx">${esc(l)}</span><br><span lang="${tag(to)}">${esc(t)}</span></p>`).join('')}</div>`:''}
+ ${x.alt?.length?`<div><h2>다르게 말하면</h2>${x.alt.map(([l,t])=>`<p style="margin-top:8px"><span class="ctx">${esc(l)}</span><br><span lang="${tag(to)}">${esc(t)}</span></p>`).join('')}</div>`:''}
  ${x.a?'<p class="src">정답은 하나가 아닙니다. 뜻과 자리가 맞으면 표현이 달라도 좋은 통역입니다.</p>':''}
  ${x.k?`<div class="keys"><h2>빠뜨리지 않았나요?</h2>${x.k.map((k,i)=>`<label><input type="checkbox" id="k${i}">${esc(k)}</label>`).join('')}</div>`:''}
- ${x.voc?`<div><h2>핵심 표현</h2><ul>${x.voc.map(([a,b])=>`<li><span lang="${tag(from)}">${esc(a)}</span>: <span lang="${tag(to)}">${esc(b)}</span></li>`).join('')}</ul></div>`:''}
+ ${x.voc?.length?`<div><h2>핵심 표현</h2><ul>${x.voc.map(([a,b])=>`<li><span lang="${tag(from)}">${esc(a)}</span>${b?`: <span lang="${tag(to)}">${esc(b)}</span>`:''}</li>`).join('')}</ul></div>`:''}
  ${x.n?`<p><strong>주의할 점</strong><br>${esc(x.n)}</p>`:''}
+ ${x.memo?`<p><strong>나의 메모</strong><br><span style="white-space:pre-wrap">${esc(x.memo)}</span></p>`:''}
  ${x.w?`<p><strong><span lang="${tag(from)}">${esc(x.w)}</span>의 뜻</strong><br>${esc(D.wit.find(y=>y.id===x.id).m)}</p>`:''}
  ${x.e?`<p><strong>${x.w?`어원 (${esc(x.sure)})`:'왜 웃긴가요?'}</strong><br>${esc(x.e)}</p>`:''}
  ${x.f?`<p><strong>왜 재미있나요?</strong><br>${esc(x.f)}</p>`:''}
@@ -275,7 +361,7 @@ const result=(x,mine,jot,late)=>{stopAll();const[from,to]=L(x.d),nc=numCheck(x,m
 
 const finish=r=>{stopAll();hush();const c=Object.values(r.ev||{}).flat().reduce((o,g)=>(o[g]=(o[g]||0)+1,o),{}),weak=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3);try{localStorage.removeItem('tong-run')}catch{}
  app.innerHTML=`<header class="top" id="done"><div class="w"><h1>${r.q.length}문제를 마쳤습니다</h1><p>${r.miss.length?`복습에 남긴 문장 ${r.miss.length}개`:'오늘도 고생하셨습니다.'}</p><button class="go" id="home">처음으로</button></div></header>
- <div class="w">${weak.length?`<section class="set" id="weak"><h2>더 연습하면 좋은 점</h2><p>${weak.map(([g,n])=>`${esc(g)} ${n}번`).join(', ')}</p></section>`:''}${r.q.some(k=>by[k]?.m!=='my')?'<section class="set"><h2>더 하고 싶다면</h2><p style="margin-bottom:10px">관심 있는 문장으로 추가 공부를 할 수 있습니다.</p><button id="extra" style="font-size:16px;padding:8px 14px">내 문장으로 연습</button></section>':''}<section class="set"><h2>${r.miss.length?'복습에 남긴 문장':'이번에는 남긴 문장이 없습니다'}</h2>${r.miss.map(k=>`<div style="margin-top:14px"><p lang="${tag(L(by[k].d)[0])}">${esc(by[k].q)}</p><p lang="${tag(L(by[k].d)[1])}"><strong>${esc(by[k].a)}</strong></p></div>`).join('')}</section></div>`;
+ <div class="w">${weak.length?`<section class="set" id="weak"><h2>더 연습하면 좋은 점</h2><p>${weak.map(([g,n])=>`${esc(g)} ${n}번`).join(', ')}</p></section>`:''}${r.q.some(k=>by[k]?.m!=='my')?'<section class="set"><h2>더 하고 싶다면</h2><p style="margin-bottom:10px">관심 있는 문장으로 추가 공부를 할 수 있습니다.</p><button id="extra" style="font-size:16px;padding:8px 14px">나만의 교재로 연습</button></section>':''}<section class="set"><h2>${r.miss.length?'복습에 남긴 문장':'이번에는 남긴 문장이 없습니다'}</h2>${r.miss.map(k=>`<div style="margin-top:14px"><p lang="${tag(L(by[k].d)[0])}">${esc(by[k].q)}</p><p lang="${tag(L(by[k].d)[1])}"><strong>${esc(by[k].a)}</strong></p></div>`).join('')}</section></div>`;
  scrollTo(0,0);$('home').onclick=home;if($('extra'))$('extra').onclick=()=>corner()};
 
 // 마이크를 허용하면 화면이 새로 열리므로, 방금 하던 문제로 돌아온다
