@@ -28,22 +28,22 @@ button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:d
 .big{font-size:21px;line-height:1.5;font-weight:600}
 #time{font-size:64px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 textarea{width:100%;min-height:104px;font:18px/1.5 "IBM Plex Sans KR","IBM Plex Sans JP",sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:inherit}
-.foot{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-block:12px max(12px,env(safe-area-inset-bottom))}.foot .w{display:flex;gap:10px}.foot button{flex:1;min-height:56px}
+.foot{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-block:12px max(12px,env(safe-area-inset-bottom))}.foot .w{display:flex;gap:10px}.foot button{flex:1;min-height:56px;padding-inline:8px}
 #zone,#noting,#pad{display:grid;gap:12px}#mic{min-height:64px;font-size:20px}#zone label,#noting label{font-weight:600;margin-bottom:-6px}ul{margin:6px 0 0;padding-left:20px}.keys label{display:flex;gap:10px;align-items:center;min-height:44px}.keys input{width:22px;height:22px;accent-color:var(--per);flex:none}
 .warn{font-weight:600}a{color:var(--teal)}.src{font-size:14px;color:var(--soft)}
 details{border-top:1px solid var(--line);padding:4px 0}summary{padding:10px 0;min-height:44px;cursor:pointer;font-weight:600}details label{display:block;margin:4px 0;font-weight:600}details p{margin:0 0 8px!important;color:var(--ink)!important}details button{margin-bottom:12px}#retry{width:100%;margin:12px 0}#why label{display:block;margin:12px 0 4px;font-weight:600}#memo{min-height:76px}#why [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .top{padding-top:calc(26px + env(safe-area-inset-top))}.bar{padding-top:env(safe-area-inset-top)}
 </style></head><body><div id="app"></div>
-<script>window.SOLO=1;window.VERSION="2026.12.31 14:15";navigator.serviceWorker?.register("sw.js").catch(()=>{})</script>
-<script src="data.js?v=2026.12.31_14:15"></script>
+<script>window.SOLO=1;window.VERSION="2026.12.31 14:35";navigator.serviceWorker?.register("sw.js").catch(()=>{})</script>
+<script src="data.js?v=2026.12.31_14:35"></script><script src="lessons.js?v=2026.12.31_14:35"></script>
 <script>{
 const VER=window.VERSION||window.DATA.version;
 // SOLO: Claude 밖의 독립 웹사이트. AI 피드백 없이 동작
 const SOLO=!!window.SOLO,D=window.DATA,app=document.getElementById('app'),$=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // 문제 종류는 고르게 섞기 위한 내부 구분이다. 화면에는 나오지 않고, 모든 문제가 듣기 → 바로 통역 → 확인으로 같다
-const MIN=12,SEC=15,M={quick:8,num:6,mem:2,live:4,wit:4},TOTAL=24;
-const scene={},pool={quick:D.quick,num:D.num,mem:D.mem,wit:D.wit,live:D.live.flatMap(s=>s.turns.map(t=>(scene[t.id]=s,{...t,old:s.old})))};
+const MIN=12,M={quick:8,num:6,mem:2,live:4,wit:4},TOTAL=24;
+const scene={},pool={quick:D.quick,num:D.num,mem:D.mem,wit:D.wit,long:D.long,live:D.live.flatMap(s=>s.turns.map(t=>(scene[t.id]=s,{...t,old:s.old})))};
 const by={};for(const m in pool)for(const x of pool[m])by[x.id]={...x,m};
 // ---- 내 문장: 사용자가 붙여 넣은 문장. 이 기기에만 저장하고 하루 코스와 계정 기록에는 넣지 않는다
 let mine=[];
@@ -56,7 +56,7 @@ const today=()=>{const d=new Date;return[d.getFullYear(),d.getMonth()+1,d.getDat
 
 mine=load('tong-my',[]);reg();
 // ---- 기록: 문장마다 마지막 결과와 시각. 두 기기의 기록은 더 최근 것을 남긴다
-let S=load('tong',{it:{},days:{}});const O=Object.assign({mode:'voice',dir:'mix',rate:1},load('tong-opt',{}));if(O.mode!=='type')O.mode='voice';
+let S=load('tong',{it:{},days:{}});const O=Object.assign({mode:'voice',dir:'mix',rate:1},load('tong-opt',{}));if(O.mode!=='type')O.mode='voice';if(!Array.isArray(O.lv)||!O.lv.length)O.lv=[1,2];if(O.play!=='once')O.play='free';
 const merge=(a,b)=>{const r={it:{...a.it},days:{...a.days}};for(const k in b?.it)if(!r.it[k]||b.it[k].t>r.it[k].t)r.it[k]=b.it[k];for(const k in b?.days)r.days[k]=Math.max(r.days[k]||0,b.days[k]);return r};
 let cloud=null,timer;const save=()=>{keep('tong',S);clearTimeout(timer);if(cloud)timer=setTimeout(push,1500)};
 const push=async()=>{try{const s=await cloud.get();if(s.metadata?.fromCache)return;S=merge(S,s.exists?s.data():{});keep('tong',S);await cloud.set({...S,it:Object.fromEntries(Object.entries(S.it).filter(([k])=>!k.startsWith('u-')))})}catch{}};
@@ -68,32 +68,40 @@ const wrongs=()=>Object.keys(S.it).filter(k=>S.it[k].w&&by[k]).sort((a,b)=>S.it[
 
 // ---- 코스: 복습에 남긴 문장(절반까지, 오래된 것부터) → 아직 안 한 문장 → 오래전에 한 문장
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const last=x=>S.it[x.id]?.t||0,fit=x=>O.dir==='mix'||x.d===O.dir,size=x=>x.q.split(/[.。?]/).length;
+const last=x=>S.it[x.id]?.t||0,fit=x=>(O.dir==='mix'||x.d===O.dir)&&O.lv.includes(x.lv),size=x=>x.q.split(/[.。?]/).length;
 // 조건이 같은 후보 가운데 이번 코스에 덜 나온 방향과 분야를 고른다
 const choose=(m,list,n,got)=>{const rest=mix(list).filter(x=>fit(x)&&!x.old&&!S.it[x.id]?.w).sort((x,y)=>last(x)-last(y)||(m==='mem'?size(x)-size(y):0));
  while(n-->0&&rest.length){const k=got.filter(x=>x.d==='kj').length*2-got.length,first=k&&rest.find(x=>x.d===(k>0?'jk':'kj'))||rest[0],c=t=>got.filter(x=>x.topic===t).length,
   want=rest.filter(x=>last(x)===last(first)&&(x.d===first.d||!k)&&(m!=='mem'||size(x)===size(first))).sort((x,y)=>c(x.topic)-c(y.topic))[0];got.push(want);rest.splice(rest.indexOf(want),1)}};
-const course=()=>{const kinds=[['quick',M.quick,pool.quick],['num',M.num,pool.num],['mem',M.mem,pool.mem],['live',M.live,pool.live],['wit',M.wit/2,pool.wit.filter(x=>x.w)],['wit',M.wit/2,pool.wit.filter(x=>!x.w)]];
- const got=kinds.flatMap(k=>k[2]).filter(x=>fit(x)&&S.it[x.id]?.w).sort((x,y)=>last(x)-last(y)).slice(0,TOTAL/2);
- const need=kinds.map(([,n,list])=>Math.max(0,n-got.filter(x=>list.includes(x)).length));
- // 복습 문장이 한 종류에 몰려 있으면 많은 종류부터 줄여 전체 문제 수를 맞춘다
- while(got.length+need.reduce((a,b)=>a+b)>TOTAL)need[need.indexOf(Math.max(...need))]--;
- kinds.map((k,i)=>[k,need[i]]).reverse().forEach(([k,n])=>choose(k[0],k[2],n,got));
- return got.sort((a,b)=>a.q.length-b.q.length).map(x=>x.id)};
+// 짧은 문장(LEVEL 1·2)만 고르면 24문제, 긴 발언(LEVEL 3·4)만 고르면 6문제, 섞으면 12+3문제
+const plan=()=>{const a=O.lv.some(v=>v<3),b=O.lv.some(v=>v>2);return a&&b?[12,3]:a?[TOTAL,0]:[0,6]};
+const course=()=>{const[short,long]=plan(),k=short/TOTAL,kinds=[['quick',M.quick*k,pool.quick],['num',M.num*k,pool.num],['mem',M.mem*k,pool.mem],['live',M.live*k,pool.live],['wit',M.wit/2*k,pool.wit.filter(x=>x.w)],['wit',M.wit/2*k,pool.wit.filter(x=>!x.w)]].map(([m,n,list])=>[m,n,list.filter(fit)]);
+ const build=(kinds,total)=>{const got=kinds.flatMap(k=>k[2]).filter(x=>S.it[x.id]?.w).sort((x,y)=>last(x)-last(y)).slice(0,Math.floor(total/2)),need=kinds.map(([,n,list])=>Math.max(0,n-got.filter(x=>list.includes(x)).length));
+  // 복습 문장이 한 종류에 몰려 있으면 많은 종류부터 줄여 전체 문제 수를 맞춘다
+  while(got.length+need.reduce((a,b)=>a+b,0)>total)need[need.indexOf(Math.max(...need))]--;
+  kinds.map((k,i)=>[k,need[i]]).reverse().forEach(([k,n])=>choose(k[0],k[2],n,got));
+  // 고른 난이도에 없는 종류가 있으면 나머지에서 채운다
+  if(got.length<total)choose('',kinds.flatMap(k=>k[2]).filter(x=>!got.includes(x)),total-got.length,got);return got};
+ const a=short?build(kinds,short):[],b=[];
+ if(long){const lv=O.lv.filter(v=>v>2);b.push(...build(lv.map((v,i)=>['long',Math.floor(long/lv.length)+(i<long%lv.length?1:0),pool.long.filter(x=>x.lv===v&&fit(x))]),long))}
+ return[...a,...b].sort((a,b)=>a.q.length-b.q.length).map(x=>x.id)};
+// 소리로 듣는 데 걸리는 시간을 어림해 답변 시간을 정한다. 짧은 문장은 15초
+const dur=x=>(x.d==='kj'?x.q.replace(/[^가-힣0-9]/g,'').length/5.5:[...x.q].reduce((a,c)=>a+(/[一-龠]/.test(c)?1.8:/[ぁ-んァ-ヶー0-9]/.test(c)?1:0),0)/7),secs=x=>dur(x)<7?15:Math.min(90,Math.round(dur(x)*1.3+12));
 
 // ---- 소리
-let voiceNo=0;const speak=async(text,lang,again)=>{const me=++voiceNo;hush(true);
+const speak=async(text,lang)=>{const a=text.length>100?text.match(/.+?(?:[。？！]|[.?!](?=\s|$)|$)\s*/g):[text];for(const t of a){const r=await say1(t.trim(),lang);if(r!=='ok')return r}return'ok'};
+let voiceNo=0;const say1=async(text,lang,again)=>{const me=++voiceNo;hush(true);
  const a=await new Promise(done=>{const s=window.speechSynthesis;if(!s||!window.SpeechSynthesisUtterance)return done('no');
   const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=O.rate;const v=s.getVoices().find(v=>v.lang.replace('_','-')===lang);if(v)u.voice=v;
   let on=false;const t1=setTimeout(()=>on||done('no'),3000),t2=setTimeout(()=>done('ok'),text.length*450+6000);const end=r=>{clearTimeout(t1);clearTimeout(t2);done(r)};
-  u.onstart=()=>on=true;u.onend=()=>end('ok');u.onerror=e=>end(/interrupt|cancel/.test(e.error)?'broke':'no');speak.u=u;s.speak(u)});
+  u.onstart=()=>on=true;u.onend=()=>end('ok');u.onerror=e=>end(/interrupt|cancel/.test(e.error)?'broke':'no');say1.u=u;s.speak(u)});
  if(me!==voiceNo)return'cut';if(a==='ok')return'ok';
  // 우리가 멈추지 않았는데 끊겼다면(자판이 올라오는 순간 등) 처음부터 한 번 더 들려준다
- if(a==='broke')return again?'ok':speak(text,lang,true);
- const t=await use2('tts');if(me!==voiceNo)return'cut';if(!t)return'no';speak.t=t;
+ if(a==='broke')return again?'ok':say1(text,lang,true);
+ const t=await use2('tts');if(me!==voiceNo)return'cut';if(!t)return'no';say1.t=t;
  try{await t.speak(text,{language:tag(lang),rate:O.rate});return me===voiceNo?'ok':'cut'}catch{return me===voiceNo?'no':'cut'}};
 const use2=n=>Promise.race([use(n),new Promise(r=>setTimeout(r,4000,null))]);
-const hush=k=>{if(!k)voiceNo++;try{window.speechSynthesis?.cancel()}catch{}try{speak.t?.stop()}catch{}};
+const hush=k=>{if(!k)voiceNo++;try{window.speechSynthesis?.cancel()}catch{}try{say1.t?.stop()}catch{}};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let sr=null;
 
 // ---- 숫자 대조
@@ -129,16 +137,19 @@ const fresh=async()=>{if(!SOLO||!$('start'))return;try{const{v}=await(await fetc
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 // ---- 첫 화면
 const modes={voice:['말하기','말하면 글자로 바뀝니다. 다 했으면 ‘다 했어요’를 눌러 모범 통역과 비교하세요.'],type:['타이핑·받아쓰기','키보드로 적거나 키보드의 마이크로 말합니다. 일본어로 답할 때는 일본어 키보드로 바꿔 주세요.'+(SOLO?'':' AI 피드백은 버튼을 누를 때만 받고, 이때 Claude 사용량을 씁니다.')]};
+const LV=['짧은 표현, 신조어, 순간 반응','복합 문장, 경어, 숫자, 뉘앙스','20~40초 발언의 조건과 핵심을 기억해 옮기기','협상, 발표, 인터뷰 등 전문 통역'];
 const home=()=>{hush();stopAll();const w=wrongs(),run=load('tong-run',null);if(run)keep('tong-run',{...run,at:0});const n=S.days[today()]||0;
- app.innerHTML=`<header class="top"><div class="w"><h1>오늘의 통역 ${MIN}분</h1><p>${n?`오늘 ${n}문제를 했습니다.`:`듣고 바로 통역합니다. 짧은 문장에서 시작해 조금씩 길어지고, 모두 ${TOTAL}문제입니다.`}</p>
+ app.innerHTML=`<header class="top"><div class="w"><h1>오늘의 통역 ${MIN}분</h1><p>${n?`오늘 ${n}문제를 했습니다.`:`듣고 바로 통역합니다. 짧은 문장에서 시작해 조금씩 길어지고, 모두 ${plan()[0]+plan()[1]}문제입니다.`}</p>
  ${run?`<button class="go" id="resume" style="margin-bottom:10px">하던 연습 이어서 하기 (${run.i+1}/${run.q.length})</button>`:''}<button class="go" id="start">${MIN}분 코스 시작</button>${w.length?`<button id="review" style="width:100%;margin-top:10px">복습 ${w.length}문장 하기</button>`:''}</div></header>
  <div class="w"><section class="set"><h2>추가 공부</h2><p style="margin-bottom:10px">더 하고 싶은 날, 관심 있는 문장을 붙여 넣어 연습합니다. 하루 코스에는 섞이지 않습니다.</p><button id="my" style="font-size:16px;padding:8px 14px">내 문장${mine.length?` ${mine.length}개`:''}</button></section><section class="set"><h2>답하는 방법</h2><div class="pick">${Object.keys(modes).map(k=>`<button data-m="${k}" aria-pressed="${O.mode===k}">${modes[k][0]}</button>`).join('')}</div><p>${modes[O.mode][1]}</p></section>
+ <section class="set"><h2>난이도</h2><div class="pick">${LV.map((t,i)=>`<button data-lv="${i+1}" aria-pressed="${O.lv.includes(i+1)}">LEVEL ${i+1}</button>`).join('')}</div><p>${O.lv.map(v=>`LEVEL ${v}: ${LV[v-1]}`).join('<br>')}<br>여러 개를 함께 고를 수 있습니다.</p></section>
+ <section class="set"><h2>듣는 방법</h2><div class="pick">${[['free','연습 모드'],['once','실전 모드']].map(([k,t])=>`<button data-p="${k}" aria-pressed="${O.play===k}">${t}</button>`).join('')}</div><p>${O.play==='once'?'한 번만 듣고 통역합니다. 소리가 나오지 않을 때만 다시 들을 수 있습니다.':'여러 번 다시 들을 수 있습니다.'}</p></section>
  <section class="set"><h2>방향</h2><div class="pick">${[['mix','섞어서'],['kj','한→일'],['jk','일→한']].map(([k,t])=>`<button data-d="${k}" aria-pressed="${O.dir===k}">${t}</button>`).join('')}</div></section>
  <section class="set"><h2>말 속도</h2><div class="pick">${[[.8,'천천히'],[1,'보통'],[1.2,'빠르게']].map(([k,t])=>`<button data-r="${k}" aria-pressed="${O.rate===k}">${t}</button>`).join('')}</div></section>
  <section class="set" id="wrong"><h2>${w.length?`복습할 문장 ${w.length}개`:'복습할 문장 없음'}</h2>${w.length?`<button id="retry" class="go">모아서 복습하기</button>${w.map(k=>{const y=by[k],t=S.it[k],[f,g]=L(y.d).map(tag);return`<details><summary lang="${f}">${esc(y.q)}</summary>${y.a?`<p lang="${g}"><strong>${esc(y.a)}</strong></p>`:''}${t.a?`<p>내 통역: <span lang="${g}">${esc(t.a)}</span></p>`:''}${t.g?.length?`<p>아쉬운 점: ${esc(t.g.join(', '))}</p>`:''}${t.n?`<p>메모: ${esc(t.n)}</p>`:''}<button data-out="${k}">복습에서 빼기</button></details>`}).join('')}`:'<p>문제를 푼 뒤 ‘복습에 남기기’를 누르면 여기에 모이고, 다음 코스에도 다시 나옵니다.</p>'}</section><p class="src" id="ver" data-v="${VER}" style="padding-block:20px 40px">버전 ${VER}</p></div>`;
  fresh();scrollTo(0,0);const on=(s,f)=>app.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b.dataset));
  const opt=(k,v)=>{O[k]=v;keep('tong-opt',O);const y=scrollY;home();scrollTo(0,y)};
- $('my').onclick=()=>corner();on('[data-m]',d=>opt('mode',d.m));on('[data-d]',d=>opt('dir',d.d));on('[data-r]',d=>opt('rate',+d.r));on('[data-out]',d=>{S.it[d.out]={...S.it[d.out],w:0,t:Date.now()};save();const y=scrollY;home();scrollTo(0,y)});
+ $('my').onclick=()=>corner();on('[data-m]',d=>opt('mode',d.m));on('[data-d]',d=>opt('dir',d.d));on('[data-p]',d=>opt('play',d.p));on('[data-lv]',d=>{const v=+d.lv,a=O.lv.includes(v)?O.lv.filter(y=>y!==v):[...O.lv,v].sort();if(a.length)opt('lv',a)});on('[data-r]',d=>opt('rate',+d.r));on('[data-out]',d=>{S.it[d.out]={...S.it[d.out],w:0,t:Date.now()};save();const y=scrollY;home();scrollTo(0,y)});
  $('start').onclick=()=>begin(course());if(run)$('resume').onclick=()=>go(run);if($('review'))$('review').onclick=()=>begin(w);if($('retry'))$('retry').onclick=()=>begin(w)};
 // ---- 내 문장 화면
 const corner=(msg='')=>{const n=Math.min(10,mine.length);
@@ -155,7 +166,7 @@ const corner=(msg='')=>{const n=Math.min(10,mine.length);
   let link=0,odd=0,dup=0;const out=[];split(raw).forEach((q,i)=>{if(/^https?:\/\/\S+$/.test(q))return link++;const d=/[가-힣]/.test(q)?'kj':/[ぁ-んァ-ヶ一-龠]/.test(q)?'jk':'';if(!d)return odd++;if([...mine,...out].some(x=>x.q===q))return dup++;out.push({id:'u-'+Date.now().toString(36)+i,d,q:q.slice(0,600),a:''})});
   const note=[out.length?`${out.length}문장을 저장했습니다.`:'',dup?`이미 있는 문장 ${dup}개는 넣지 않았습니다.`:'',odd?`한국어나 일본어가 아닌 줄 ${odd}개는 뺐습니다.`:'',link?'링크는 읽어 올 수 없으니 기사에서 문장을 복사해 주세요.':''].filter(Boolean).join(' ');
   if(!out.length)return say(note);mine=[...out,...mine];saveMine();corner(note)}};
-const begin=q=>go({q,i:0,miss:[]});const GAPS=['단어·표현','숫자','경어','빠뜨림','늦게 나옴'];
+const begin=q=>go({q,i:0,miss:[]});const EVAL=[['뜻 전달','원문의 의미를 정확히 전달했다.'],['숫자·조건·이름','중요한 숫자, 조건, 고유명사를 빠뜨리지 않았다.'],['자연스러운 표현','자연스러운 표현을 사용했다.'],['경어','상황에 적합한 경어를 사용했다.'],['머뭇거림','머뭇거리지 않고 전달했다.']];
 
 // ---- 문제 화면
 let R=null,tick=null,step=0;const stopAll=()=>{clearInterval(tick);tick=null;ac?.abort();try{sr?.abort()}catch{}sr=null;step++};
@@ -164,38 +175,36 @@ const frame=(x,body,foot)=>`<div class="bar"><div class="w"><button id="quit">�
  <main class="w" id="item" data-id="${x.id}">${body}</main><div class="foot"><div class="w">${foot}</div></div>`;
 const head=x=>{const sc=scene[x.id];return`<div><p class="dir">${x.d==='kj'?'한국어 → 일본어':'일본어 → 한국어'}</p><p class="ctx">${sc?`${esc(sc.title)}, ${esc(x.s)}의 말. ${esc(sc.who)}`:x.c?`${esc(x.c)} 하는 말`:'듣고 바로 통역하세요.'}</p></div>`};
 let srOld=null,srWorked=false;
-const show=()=>{stopAll();const me=step,x=by[R.q[R.i]],[from,to]=L(x.d),type=O.mode==='type';let left=SEC,late=false,live=false,talking=false,ear=false,heard=0,end=0,asked=0;
+const show=()=>{stopAll();const me=step,x=by[R.q[R.i]],[from,to]=L(x.d),type=O.mode==='type';const once=O.play==='once';let left=secs(x),late=false,live=false,talking=false,ear=false,asked=0;
  app.innerHTML=frame(x,head(x)+`<div class="box"><p id="say">들려 드릴게요.</p><p id="src" class="big" lang="${tag(from)}" hidden>${esc(x.q)}</p></div>
- <div class="pick"><button id="play">다시 듣기</button><button id="peek">원문 보기</button><button id="jot">화면에 메모하기</button></div>
+ <div class="pick"><button id="play">다시 듣기</button><button id="peek" hidden>원문 보기</button><button id="jot">화면에 메모하기</button></div>
  <div id="noting"><div id="pad" hidden><label for="note">내 메모</label><textarea id="note" placeholder="숫자, 이름, 조건만 짧게"></textarea></div></div><div id="zone" hidden></div>`,'<button id="submit" class="go">다 했어요</button>');
  scrollTo(0,0);$('quit').onclick=home;$('submit').disabled=true;
  const peek=()=>{$('src').hidden=false;$('peek').hidden=true};$('peek').onclick=peek;
  const tip=t=>{if(me===step&&$('tip'))$('tip').textContent=t};
- // 통역 시간은 모든 문제가 같다. 시간이 끝나도 말하는 중이면 끊지 않고, 말이 3초 멎으면 넘어간다
- const count=()=>{clearInterval(tick);end=Date.now()+left*1000;tick=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));if($('time'))$('time').textContent=left;if(left)return;
-  if(talking&&(!ear||Date.now()-heard<3000)){if(ear)$('say').textContent='시간이 됐습니다. 말을 마치면 넘어갑니다.';return}late=true;done()},200)};
+ // 답변 시간은 권장 시간이다. 지나도 끝내지 않고 알려 주기만 한다
+ const count=()=>{clearInterval(tick);const end=Date.now()+left*1000;tick=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));if($('time'))$('time').textContent=left;
+  if(!left){clearInterval(tick);late=true;$('say').textContent='권장 시간이 지났습니다. 마저 통역하고 ‘다 했어요’를 누르세요.'}},200)};
  const listen=async()=>{
   // 앞 문제의 인식이 완전히 끝난 뒤에 새로 켠다. 겹치면 아이폰이 조용히 무시한다
   if(srOld)await Promise.race([srOld,new Promise(y=>setTimeout(y,1500))]);if(me!==step||!talking)return;
   let base=$('ans').value,quick=0;const gap=()=>base&&(to==='ja-JP'?'':' ');
   const fire=()=>{const r=sr=new SR;let at=Date.now(),err='',got=false,ended;srOld=new Promise(y=>ended=y);r.lang=to;r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
    const ready=()=>{if(me!==step||!talking||sr!==r)return;if(left)$('say').textContent='듣고 있습니다. 말해 주세요.'};// 마이크 허용 창 때문에 늦게 켜졌으면 그때부터 다시 15초를 준다
-   const on=()=>{if(me!==step||sr!==r)return;if(!ear&&Date.now()-asked>2000)hold(SEC);ear=true};r.onstart=()=>{at=Date.now();on()};r.onaudiostart=()=>{on();ready()};setTimeout(ready,1500);
-   r.onresult=e=>{if(me!==step||!$('ans')||sr!==r)return;got=srWorked=true;heard=Date.now();on();ready();const t=[...e.results].map(y=>y[0].transcript).join('');if(t)$('ans').value=base+gap()+t;tip('')};
+   const on=()=>{if(me!==step||sr!==r)return;if(!ear&&Date.now()-asked>2000){left=secs(x);late=false;count()}ear=true};r.onstart=()=>{at=Date.now();on()};r.onaudiostart=()=>{on();ready()};setTimeout(ready,1500);
+   r.onresult=e=>{if(me!==step||!$('ans')||sr!==r)return;got=srWorked=true;on();ready();const t=[...e.results].map(y=>y[0].transcript).join('');if(t)$('ans').value=base+gap()+t;tip('')};
    r.onerror=e=>{err=e.error};
    r.onend=()=>{ended();srOld=null;const mine=sr===r;if(mine)sr=null;r.fin?.();if(!mine||me!==step||!talking||r.closing)return;
     base=$('ans').value;const denied=/not-allowed/.test(err);
-    if(denied&&!srWorked){talking=false;hold(15);$('mic').hidden=false;$('mic').textContent='다시 시도';$('say').textContent=`소리 내어 ${name(to)}로 통역하세요.`;tip(`글자 인식이 막혀 있습니다(${err}). 아이폰·아이패드 설정에서 Siri와 받아쓰기가 켜져 있는지, 브라우저에 마이크와 음성 인식이 허용돼 있는지 확인해 주세요. 지금은 소리 내어 통역한 뒤 비교하거나, 키보드의 마이크로 받아쓰기를 해도 됩니다.`);return}
+    if(denied&&!srWorked){talking=false;$('mic').hidden=false;$('mic').textContent='다시 시도';$('say').textContent=`소리 내어 ${name(to)}로 통역하세요.`;tip(`글자 인식이 막혀 있습니다(${err}). 아이폰·아이패드 설정에서 Siri와 받아쓰기가 켜져 있는지, 브라우저에 마이크와 음성 인식이 허용돼 있는지 확인해 주세요. 지금은 소리 내어 통역한 뒤 비교하거나, 키보드의 마이크로 받아쓰기를 해도 됩니다.`);return}
     quick=!got&&Date.now()-at<400?quick+1:0;
     // 아이폰은 잠깐 쉬면 인식을 끝내므로 새 인식기로 이어서 듣는다. 안 되면 눌러서 잇게 한다
     if(!denied&&quick<3&&!/network|audio-capture|language/.test(err)){setTimeout(()=>{if(me===step&&talking&&!sr)fire()},quick*150);return}
-    talking=false;more=true;hold(8);$('mic').hidden=false;$('mic').textContent='이어서 말하기';$('say').textContent='인식이 끊겼습니다. 지금까지의 말은 남아 있습니다.';tip('이어서 말하기를 누르면 뒤에 덧붙습니다.'+(err&&!denied?` (${err})`:''))};
+    talking=false;more=true;$('mic').hidden=false;$('mic').textContent='이어서 말하기';$('say').textContent='인식이 끊겼습니다. 지금까지의 말은 남아 있습니다.';tip('이어서 말하기를 누르면 뒤에 덧붙습니다.'+(err&&!denied?` (${err})`:''))};
    try{r.start()}catch(e){err=err||e.name;at=Date.now();r.onend()}};
   fire()};
- // 안내를 읽거나 다시 누를 시간을 남긴다
- const hold=n=>{end=Math.max(end,Date.now()+n*1000)};
  let more=false;const talk=()=>{hush();$('mic').hidden=true;
-  if(!SR){$('say').textContent=`소리 내어 ${name(to)}로 통역하세요.`;hold(15);return tip('이 브라우저는 글자 인식을 지원하지 않습니다. 소리 내어 통역한 뒤 비교하거나, 키보드의 마이크로 받아쓰기를 해 주세요.')}
+  if(!SR){$('say').textContent=`소리 내어 ${name(to)}로 통역하세요.`;return tip('이 브라우저는 글자 인식을 지원하지 않습니다. 소리 내어 통역한 뒤 비교하거나, 키보드의 마이크로 받아쓰기를 해 주세요.')}
   talking=true;ear=false;asked=Date.now();if(!more)$('ans').value='';more=false;$('say').textContent='마이크를 준비하고 있습니다.';tip('');listen()};
  const stop=async()=>{$('say').textContent='마지막 말까지 글자로 옮기고 있습니다.';if(sr)await new Promise(y=>setTimeout(y,500));talking=false;if(me!==step)return;const r=sr;
   // 마지막 말이 글자로 바뀔 시간을 준다
@@ -210,10 +219,10 @@ const show=()=>{stopAll();const me=step,x=by[R.q[R.i]],[from,to]=L(x.d),type=O.m
   if(!type)$('mic').onclick=talk;
   // 직접 적기 시작하면 시간에 쫓겨 화면이 넘어가지 않게 한다
   $('ans').oninput=()=>{clearInterval(tick);$('time').hidden=true};count()};
- const play=async()=>{if(talking)return;const first=!live;clearInterval(tick);
-  $('say').textContent=first?'듣는 중입니다. 메모는 자유롭게 하세요.':'듣는 중입니다.';const r=await speak(x.q,from);if(me!==step||r==='cut'||talking)return;
+ const play=async()=>{if(talking)return;const first=!live,seen=!$('src').hidden;clearInterval(tick);$('peek').hidden=true;if(once)$('play').hidden=true;
+  $('say').textContent=first?'듣는 중입니다. 메모는 자유롭게 하세요.':'듣는 중입니다.';const r=await speak(x.q,from);if(me!==step||r==='cut'||talking)return;const bad=r==='no';$('play').textContent='다시 듣기';$('play').hidden=once&&!bad;$('peek').hidden=seen||once&&!bad;
   if(first)Date.now()-typed<1500?note():open();else{$('say').textContent=`${name(to)}로 통역하세요.`;if(!$('time').hidden)count()}
-  if(r==='no'){peek();tip('소리가 나오지 않아 원문을 보여 드립니다.')}};
+  if(bad)$('say').textContent='소리가 나오지 않습니다. 다시 듣기를 누르거나, 원문을 보고 통역하세요.'};
  $('note').oninput=()=>typed=Date.now();
  $('play').onclick=play;
  let busy=false;const done=async()=>{if(busy||me!==step)return;busy=true;clearInterval(tick);hush();$('submit').disabled=true;if(!$('pad').hidden){O.jot=!!$('note').value.trim();keep('tong-opt',O)}if(talking)await stop();if(me===step)result(x,$('ans').value.trim(),$('note').value.trim(),late)};
@@ -221,16 +230,20 @@ const show=()=>{stopAll();const me=step,x=by[R.q[R.i]],[from,to]=L(x.d),type=O.m
  // 새로 연 화면에서는 소리가 막히므로 눌러서 듣게 한다
  if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){$('play').textContent='들어 보기';$('say').textContent='준비되면 들어 보기를 누르세요.';if(type)open(),clearInterval(tick)}else play()};
 
-const result=(x,mine,jot,late)=>{stopAll();const[from,to]=L(x.d),nc=numCheck(x,mine);
+const result=(x,mine,jot,late)=>{stopAll();const[from,to]=L(x.d),nc=numCheck(x,mine),prev=R.prev;
  app.innerHTML=frame(x,`<p class="dir">${x.a?'모범 통역과 비교':'원문과 비교'}</p>
  <div class="box"><h2>원문</h2><p id="src" lang="${tag(from)}">${esc(x.q)}</p></div>
- <div id="mine"><h2>내 통역</h2>${late?'<p class="warn">제한 시간이 끝났습니다.</p>':''}${mine?`<p class="big" lang="${tag(to)}">${esc(mine)}</p>`:''}${mine?'':'<p>글자로 남은 말이 없습니다. 소리 내어 한 통역을 떠올리며 비교하세요.</p>'}</div>
+ <div id="mine"><h2>내 통역</h2>${late?'<p class="ctx">권장 시간을 넘겼습니다.</p>':''}<textarea id="mytext" lang="${tag(to)}" aria-label="내 통역" placeholder="글자로 남은 말이 없습니다. 소리 내어 한 통역을 떠올리며 비교하거나 여기에 적어 보세요">${esc(mine)}</textarea><p class="src">잘못 받아쓴 글자는 여기서 고칠 수 있습니다.</p></div>
+ ${prev?`<div id="prev"><h2>앞의 통역</h2><p lang="${tag(to)}">${esc(prev)}</p></div>`:''}
  ${jot?`<div id="mynote"><h2>내 메모</h2><p style="white-space:pre-wrap">${esc(jot)}</p></div>`:''}
  ${x.a?`<div class="box"><h2>모범 통역</h2><p id="model" class="big" lang="${tag(to)}">${esc(x.a)}</p></div>`:''}
  <div class="pick"><button id="hear">${x.a?'모범 통역 듣기':'원문 다시 듣기'}</button></div>
  ${x.m==='my'&&!x.a?`<div id="noting"><label for="mymodel">모범 통역 (원할 때만)</label><textarea id="mymodel" lang="${tag(to)}" placeholder="적어 두면 다음부터 함께 비교합니다"></textarea></div>`:''}
- ${nc?`<p id="numck" class="warn">${esc(nc)}</p>`:''}
+ <p id="numck" class="warn" ${nc?'':'hidden'}>${esc(nc)}</p>
+ ${x.alt?`<div><h2>다르게 말하면</h2>${x.alt.map(([l,t])=>`<p style="margin-top:8px"><span class="ctx">${esc(l)}</span><br><span lang="${tag(to)}">${esc(t)}</span></p>`).join('')}</div>`:''}
+ ${x.a?'<p class="src">정답은 하나가 아닙니다. 뜻과 자리가 맞으면 표현이 달라도 좋은 통역입니다.</p>':''}
  ${x.k?`<div class="keys"><h2>빠뜨리지 않았나요?</h2>${x.k.map((k,i)=>`<label><input type="checkbox" id="k${i}">${esc(k)}</label>`).join('')}</div>`:''}
+ ${x.voc?`<div><h2>핵심 표현</h2><ul>${x.voc.map(([a,b])=>`<li><span lang="${tag(from)}">${esc(a)}</span>: <span lang="${tag(to)}">${esc(b)}</span></li>`).join('')}</ul></div>`:''}
  ${x.n?`<p><strong>주의할 점</strong><br>${esc(x.n)}</p>`:''}
  ${x.w?`<p><strong><span lang="${tag(from)}">${esc(x.w)}</span>의 뜻</strong><br>${esc(D.wit.find(y=>y.id===x.id).m)}</p>`:''}
  ${x.e?`<p><strong>${x.w?`어원 (${esc(x.sure)})`:'왜 웃긴가요?'}</strong><br>${esc(x.e)}</p>`:''}
@@ -238,27 +251,31 @@ const result=(x,mine,jot,late)=>{stopAll();const[from,to]=L(x.d),nc=numCheck(x,m
  ${x.v?`<p><strong>직역하면 어떤가요? 어떻게 살리나요?</strong><br>${esc(x.v)}</p>`:''}
  ${x.ok?`<p><strong>써도 되는 자리</strong><br>${esc(x.ok)}</p><p><strong>피할 자리</strong><br>${esc(x.no)}</p>`:''}
  ${x.refs?`<p class="src">${x.on} 확인. ${x.refs.map(r=>`<a href="${r.url}" target="_blank" rel="noopener">${esc(r.t)}</a>`).join(', ')}</p>`:''}
- <div class="box" id="why" hidden><h2>무엇이 아쉬웠나요?</h2><div class="pick">${GAPS.map(g=>`<button data-g="${g}" aria-pressed="false">${g}</button>`).join('')}</div><label for="memo">복습할 때 볼 메모</label><textarea id="memo" placeholder="예: 이 표현 다시 외우기"></textarea></div>
+ <div class="keys" id="eval"><h2>스스로 평가하기</h2><p class="src">잘된 것만 체크하세요. 건너뛰어도 됩니다.</p>${EVAL.map(([,t],i)=>`<label><input type="checkbox" data-e="${i}">${t}</label>`).join('')}<div class="pick"><button id="allok">모두 잘했어요</button></div></div>
+ <div class="box" id="why" hidden><label for="memo">복습할 때 볼 메모</label><textarea id="memo" placeholder="예: 이 표현 다시 외우기"></textarea></div>
  <div class="box" id="fb" role="status" hidden></div>
  ${SOLO?'':`<div class="pick"><button id="dict">AI 피드백 받기</button></div><div id="lz" hidden><textarea id="late" lang="${tag(to)}" aria-label="AI에게 보낼 내 통역" placeholder="키보드의 마이크로 내 통역을 다시 말해 주세요"></textarea><div class="pick"><button id="askai">피드백 받기</button></div></div>`}`,
- `<button id="mark" aria-pressed="false"></button><button id="next" class="go">다음</button>`);
+ `<button id="again">다시 통역</button><button id="mark" aria-pressed="false"></button><button id="next" class="go">다음</button>`);
  scrollTo(0,0);$('quit').onclick=home;$('hear').onclick=()=>x.a?speak(x.a,to):speak(x.q,from);if($('mymodel'))$('mymodel').oninput=()=>setModel(x.id,$('mymodel').value);
  const aiGo=t=>{$('fb').hidden=false;ask(x,t)};
  if($('dict'))$('dict').onclick=()=>{$('dict').hidden=true;if(mine)aiGo(mine);else{$('lz').hidden=false;$('late').focus()}};
  if($('askai'))$('askai').onclick=()=>{const t=$('late').value.trim();if(t)aiGo(t)};
  // 복습에 남기기: 누르는 즉시 저장한다. 다음을 눌러도 남긴 문장은 직접 뺄 때까지 남는다
  let it={...S.it[x.id]};const put=o=>{it={...it,...o,t:Date.now()};S.it[x.id]=it;save()};
- const paint=()=>{const on=!!it.w;$('mark').setAttribute('aria-pressed',on);$('mark').textContent=on?'복습에서 빼기':'복습에 남기기';$('why').hidden=!on;
-  app.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',(it.g||[]).includes(b.dataset.g)))};
+ const paint=()=>{const on=!!it.w;$('mark').setAttribute('aria-pressed',on);$('mark').textContent=on?'복습에서 빼기':'복습에 남기기';$('why').hidden=!on};
  if(it.w&&mine)put({a:mine.slice(0,500)});$('memo').value=it.n||'';paint();
  $('mark').onclick=()=>{put(it.w?{w:0}:{w:1,...(mine?{a:mine.slice(0,500)}:{})});paint();if(it.w)$('why').scrollIntoView({block:'center'})};
- app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=it.g||[],k=b.dataset.g;put({g:g.includes(k)?g.filter(y=>y!==k):[...g,k]});paint()});
+ $('mytext').oninput=()=>{mine=$('mytext').value.trim();const n=numCheck(x,mine);$('numck').textContent=n;$('numck').hidden=!n;if(it.w)put({a:mine.slice(0,500)})};
+ // 자기평가: 손댄 문제만 저장한다. 체크하지 않은 항목이 더 연습할 점이 된다
+ const boxes=[...app.querySelectorAll('[data-e]')],rate=()=>{const g=EVAL.filter((_,i)=>!boxes[i].checked).map(y=>y[0]);put({g,ev:boxes.map(b=>+b.checked)});R.ev={...R.ev,[x.id]:g}};
+ boxes.forEach(b=>b.onchange=rate);$('allok').onclick=()=>{boxes.forEach(b=>b.checked=true);rate()};
+ $('again').onclick=()=>{hush();R.prev=mine;show()};
  $('memo').oninput=()=>put({n:$('memo').value.slice(0,500)});
- $('next').onclick=()=>{hush();put({w:it.w?1:0});if(x.m!=='my')S.days[today()]=(S.days[today()]||0)+1;save();if(it.w)R.miss.push(x.id);go({...R,i:R.i+1})}};
+ $('next').onclick=()=>{hush();put({w:it.w?1:0});if(x.m!=='my')S.days[today()]=(S.days[today()]||0)+1;save();if(it.w)R.miss.push(x.id);go({...R,prev:'',i:R.i+1})}};
 
-const finish=r=>{stopAll();hush();try{localStorage.removeItem('tong-run')}catch{}
+const finish=r=>{stopAll();hush();const c=Object.values(r.ev||{}).flat().reduce((o,g)=>(o[g]=(o[g]||0)+1,o),{}),weak=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3);try{localStorage.removeItem('tong-run')}catch{}
  app.innerHTML=`<header class="top" id="done"><div class="w"><h1>${r.q.length}문제를 마쳤습니다</h1><p>${r.miss.length?`복습에 남긴 문장 ${r.miss.length}개`:'오늘도 고생하셨습니다.'}</p><button class="go" id="home">처음으로</button></div></header>
- <div class="w">${r.q.some(k=>by[k]?.m!=='my')?'<section class="set"><h2>더 하고 싶다면</h2><p style="margin-bottom:10px">관심 있는 문장으로 추가 공부를 할 수 있습니다.</p><button id="extra" style="font-size:16px;padding:8px 14px">내 문장으로 연습</button></section>':''}<section class="set"><h2>${r.miss.length?'복습에 남긴 문장':'이번에는 남긴 문장이 없습니다'}</h2>${r.miss.map(k=>`<div style="margin-top:14px"><p lang="${tag(L(by[k].d)[0])}">${esc(by[k].q)}</p><p lang="${tag(L(by[k].d)[1])}"><strong>${esc(by[k].a)}</strong></p></div>`).join('')}</section></div>`;
+ <div class="w">${weak.length?`<section class="set" id="weak"><h2>더 연습하면 좋은 점</h2><p>${weak.map(([g,n])=>`${esc(g)} ${n}번`).join(', ')}</p></section>`:''}${r.q.some(k=>by[k]?.m!=='my')?'<section class="set"><h2>더 하고 싶다면</h2><p style="margin-bottom:10px">관심 있는 문장으로 추가 공부를 할 수 있습니다.</p><button id="extra" style="font-size:16px;padding:8px 14px">내 문장으로 연습</button></section>':''}<section class="set"><h2>${r.miss.length?'복습에 남긴 문장':'이번에는 남긴 문장이 없습니다'}</h2>${r.miss.map(k=>`<div style="margin-top:14px"><p lang="${tag(L(by[k].d)[0])}">${esc(by[k].q)}</p><p lang="${tag(L(by[k].d)[1])}"><strong>${esc(by[k].a)}</strong></p></div>`).join('')}</section></div>`;
  scrollTo(0,0);$('home').onclick=home;if($('extra'))$('extra').onclick=()=>corner()};
 
 // 마이크를 허용하면 화면이 새로 열리므로, 방금 하던 문제로 돌아온다
